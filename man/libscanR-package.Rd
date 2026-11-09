@@ -27,18 +27,18 @@ a focus on biomedical tissue analysis.
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/cttir/libscanR}
+  \item \url{https://github.com/CTTIR/libscanR}
   \item \url{https://cttir.github.io/libscanR/}
-  \item Report bugs at \url{https://github.com/cttir/libscanR/issues}
+  \item Report bugs at \url{https://github.com/CTTIR/libscanR/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: R. Heller \email{raban.heller@charite.de}
+\strong{Maintainer}: R. Heller \email{raban.heller@uni-ulm.de}
 
 Authors:
 \itemize{
-  \item R. Heller \email{raban.heller@charite.de}
+  \item R. Heller \email{raban.heller@uni-ulm.de}
 }
 
 }
