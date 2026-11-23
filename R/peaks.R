@@ -6,8 +6,21 @@
 #' Detects peaks in a LIBS spectrum using local maxima detection with
 #' prominence and signal-to-noise filtering.
 #'
+#' The signal-to-noise ratio is the height of a local maximum above the median
+#' intensity of the whole spectrum, divided by a robust noise estimate: the
+#' [stats::mad()] of the first differences divided by `sqrt(2)` (the standard
+#' deviation of the intensities for spectra with fewer than five channels).
+#' When that estimate is zero or undefined the noise is set to 1, so the ratio
+#' is the height above the median in intensity units.
+#' Because the reference level is the spectrum median rather than the local
+#' background, noise maxima on the high side of a sloping plasma continuum, and
+#' on the positive noise floor left by [ls_baseline()], can pass the SNR
+#' threshold. Use `min_prominence`, a higher `snr_threshold` or the `prominence`
+#' column to separate emission lines from such noise maxima.
+#'
 #' @param x A [ls_spectrum()] object.
-#' @param snr_threshold Numeric. Minimum signal-to-noise ratio. Default 3.
+#' @param snr_threshold Numeric. Minimum signal-to-noise ratio, as defined in
+#'   Details. Default 3.
 #' @param min_prominence Numeric. Minimum peak prominence as a fraction of
 #'   maximum intensity (0-1). Default 0.01.
 #' @param min_distance_nm Numeric. Minimum distance between peaks (nm).
@@ -111,7 +124,7 @@ ls_find_peaks <- function(x, snr_threshold = 3, min_prominence = 0.01,
 #' @param peaks A tibble from [ls_find_peaks()].
 #' @param elements Character vector. Restrict search. Default `NULL` = all.
 #' @param tolerance_nm Numeric. Maximum wavelength deviation. Default 0.2.
-#' @param ionization Integer vector of ionization states. Default `c(1L, 2L)`.
+#' @param ionization Integer vector of ionisation states. Default `c(1L, 2L)`.
 #'
 #' @return A tibble with all peak columns plus: `element`, `ionization`,
 #'   `nist_wavelength_nm`, `nist_aki`, `deviation_nm`, `confidence` (0-1),
@@ -203,7 +216,7 @@ ls_identify_peaks <- function(peaks, elements = NULL, tolerance_nm = 0.2,
 #' subtracted (linear interpolation between window edges).
 #'
 #' @param x A [ls_spectrum()] object.
-#' @param center_nm Numeric. Peak center wavelength (nm).
+#' @param center_nm Numeric. Peak centre wavelength (nm).
 #' @param window_nm Numeric. Integration window width. Default 1.
 #'   To support coarsely sampled input, the effective window is at least five
 #'   median channel spacings, with up to five nearest channels used at edges.

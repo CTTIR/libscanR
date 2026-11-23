@@ -7,7 +7,7 @@
 #' @param pc_x Integer. PC for x-axis. Default 1.
 #' @param pc_y Integer. PC for y-axis. Default 2.
 #' @param color_by Character. Sample-info column. Numeric values use a continuous
-#'   color scale; other values define discrete groups. Default `NULL`.
+#'   colour scale; other values define discrete groups. Default `NULL`.
 #' @param ellipses Logical. Draw nominal 95% normal-theory data ellipses for
 #'   discrete groups with at least four non-collinear points. They describe score
 #'   dispersion, not confidence intervals for a group mean. Default `TRUE`.
@@ -55,9 +55,9 @@ ls_plot_pca <- function(pca, pc_x = 1, pc_y = 2, color_by = NULL,
     p <- p + ggplot2::geom_point(size = 2.5, alpha = 0.8)
     if (numeric_colour) {
       p <- p + ggplot2::scale_colour_viridis_c(name = color_by)
-    } else if (nlevels(df$group) <= 9L) {
-      p <- p + ggplot2::scale_colour_brewer(palette = "Set1", name = color_by)
-    } else p <- p + ggplot2::scale_colour_viridis_d(name = color_by)
+    } else {
+      p <- p + .libs_discrete_colour(nlevels(df$group), name = color_by)
+    }
   } else {
     p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$PC_x, y = .data$PC_y)) +
       ggplot2::geom_point(size = 2.5, colour = "#2E86AB", alpha = 0.8)
@@ -78,7 +78,9 @@ ls_plot_pca <- function(pca, pc_x = 1, pc_y = 2, color_by = NULL,
 #'
 #' @param pca A `libs_pca` object.
 #' @param pc Integer. Which PC's loadings to show. Default 1.
-#' @param n_top Integer. Number of top-absolute contributors to annotate.
+#' @param n_top Integer. Number of top-absolute contributors to mark with a
+#'   point. Each is labelled with its wavelength unless that label would
+#'   overlap the label of a stronger contributor, in which case it is omitted.
 #'   Default 10.
 #'
 #' @return A ggplot2 object.
@@ -121,7 +123,11 @@ ls_plot_loadings <- function(pca, pc = 1, n_top = 10) {
                          ggplot2::aes(x = .data$wavelength_nm,
                                       y = .data$loading,
                                       label = round(.data$wavelength_nm, 1)),
-                         size = 3, vjust = -0.8, colour = "#A23B72")
+                         size = 3, vjust = -0.8, colour = "#A23B72",
+                         check_overlap = TRUE) +
+      # Head room so labels above the largest loadings are not clipped.
+      ggplot2::scale_y_continuous(
+        expand = ggplot2::expansion(mult = c(0.05, 0.12)))
   }
   p
 }
@@ -196,9 +202,7 @@ ls_plot_plsda <- function(plsda, type = "scores") {
     eligible <- .ellipse_groups(df$LV1, df$LV2, df$class)
     if (any(eligible)) p <- p + ggplot2::stat_ellipse(
       data = df[eligible, , drop = FALSE], type = "norm", level = 0.95)
-    p <- if (length(unique(df$class)) <= 9L) {
-      p + ggplot2::scale_colour_brewer(palette = "Set1")
-    } else p + ggplot2::scale_colour_viridis_d()
+    p <- p + .libs_discrete_colour(length(unique(df$class)), name = "Class")
     return(p + ggplot2::labs(x = "LV1", y = "LV2", title = "PLS-DA training scores",
                              subtitle = sprintf("%s accuracy: %.1f%%", basis, plsda$accuracy * 100)) +
              theme_libs())
@@ -207,13 +211,18 @@ ls_plot_plsda <- function(plsda, type = "scores") {
     cm <- plsda$confusion_matrix
     df <- as.data.frame(cm)
     names(df) <- c("observed", "predicted", "count")
+    # Label colour follows the tile colour the fill scale assigns, so counts
+    # stay legible whatever the smallest count is.
+    fill_scale <- ggplot2::scale_fill_viridis_c(option = "viridis", name = "Count")
+    df$label_colour <- .contrasting_label_colour(df$count, fill_scale)
     return(ggplot2::ggplot(df, ggplot2::aes(x = .data$predicted,
                                             y = .data$observed,
                                             fill = .data$count)) +
              ggplot2::geom_tile() +
-             ggplot2::geom_text(ggplot2::aes(label = .data$count),
-                                colour = "white") +
-             ggplot2::scale_fill_viridis_c(option = "viridis") +
+             ggplot2::geom_text(ggplot2::aes(label = .data$count,
+                                             colour = .data$label_colour)) +
+             ggplot2::scale_colour_identity() +
+             fill_scale +
              ggplot2::labs(x = "Predicted", y = "Observed",
                            title = "Confusion matrix",
                            subtitle = sprintf("%s accuracy: %.1f%%", basis, plsda$accuracy * 100)) +
