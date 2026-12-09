@@ -2,9 +2,17 @@ Package: libscanR
 Type: Package
 Title: Analyse and Visualise Laser-Induced Breakdown Spectroscopy Data
 Version: 0.2.0
-Authors@R:
-    person("R.", "Heller", email = "raban.heller@uni-ulm.de",
-           role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("R.", "Heller", , "raban.heller@uni-ulm.de", role = c("aut", "cre", "cph")),
+    person("Mario", "Steinbach", role = "aut"),
+    person("Vinzent", "Forstmeier", role = "aut"),
+    person("Simone", "Rothmiller", role = "aut"),
+    person("Michael", "Hannemann", role = "aut"),
+    person("Lutz", "Schomburg", role = "aut"),
+    person("Hajo", "Haase", role = "aut"),
+    person("Joachim", "Lenenbach", role = "aut"),
+    person("Cord", "Fricke-Begemann", role = "aut")
+  )
 Description: Provides a vendor-agnostic pipeline for importing, preprocessing,
     calibrating, and visualising Laser-Induced Breakdown Spectroscopy (LIBS)
     spectral data. Supports baseline correction, peak identification against

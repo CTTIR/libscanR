@@ -7,6 +7,22 @@ doi: 10.5281/zenodo.21889942
 authors:
 - family-names: Heller
   given-names: R.
+- family-names: Steinbach
+  given-names: Mario
+- family-names: Forstmeier
+  given-names: Vinzent
+- family-names: Rothmiller
+  given-names: Simone
+- family-names: Hannemann
+  given-names: Michael
+- family-names: Schomburg
+  given-names: Lutz
+- family-names: Haase
+  given-names: Hajo
+- family-names: Lenenbach
+  given-names: Joachim
+- family-names: Fricke-Begemann
+  given-names: Cord
 repository-code: https://github.com/CTTIR/libscanR
 license: MIT
 identifiers:
