@@ -5,7 +5,7 @@ Version: 0.2.0
 Authors@R:
     person("R.", "Heller", email = "raban.heller@uni-ulm.de",
            role = c("aut", "cre", "cph"),
-      comment = c(affiliation = "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"))
+      comment = c(affiliation = "Ulm University"))
 Description: Provides a vendor-agnostic pipeline for importing, preprocessing,
     calibrating, and visualising Laser-Induced Breakdown Spectroscopy (LIBS)
     spectral data. Supports baseline correction, peak identification against
