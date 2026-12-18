@@ -10,13 +10,13 @@ library(libscanR)
 
 ## What is libscanR?
 
-`libscanR` provides a vendor-agnostic pipeline for Laser-Induced
-Breakdown Spectroscopy (LIBS) data, including import, preprocessing,
-peak detection, calibration, quantification, chemometrics, spatial
-mapping, and visualisation. It includes explicitly fictional teaching
-datasets. Atomic-line identification requires a separately downloaded,
-user-configured reference; no NIST compilation is bundled. See the
-README for local download/import configuration.
+`libscanR` provides a vendor-independent workflow for the analysis of
+Laser-Induced Breakdown Spectroscopy (LIBS) data, including import,
+preprocessing, peak detection, calibration, quantification,
+chemometrics, spatial mapping, and visualisation. It includes explicitly
+fictional teaching datasets. Atomic-line identification requires a
+separately downloaded, user-configured reference; no NIST compilation is
+bundled. See the README for local download/import configuration.
 
 ## Core data structures
 
@@ -116,7 +116,7 @@ spec_in
 #> <libs_spectrum>
 #> • Range: 200-900 nm (1024 channels)
 #> • Shots: 1
-#> • Sample: "file20585008f82c"
+#> • Sample: "file1e383f6a99a5"
 #> • Baseline corrected: FALSE
 ```
 

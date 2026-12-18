@@ -8,10 +8,10 @@ logo](figures/logo-dark.svg)
 library(libscanR)
 ```
 
-LIBS spectra typically contain a continuum background, electronic noise,
-and shot-to-shot intensity variation. `libscanR` provides chainable
-preprocessing primitives: baseline correction, normalisation, smoothing,
-cropping, and shot averaging.
+In LIBS spectra, a continuum background and electronic noise are
+typically observed in addition to shot-to-shot variation in intensity.
+`libscanR` provides chainable preprocessing primitives: baseline
+correction, normalisation, smoothing, cropping, and shot averaging.
 
 ## Baseline correction
 

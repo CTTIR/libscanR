@@ -10,8 +10,9 @@ library(libscanR)
 
 ## From peak area to concentration
 
-A LIBS calibration converts measured peak area (or intensity ratio) to
-elemental concentration using a set of matrix-matched standards.
+In LIBS, the relationship between measured peak area (or intensity
+ratio) and elemental concentration is established by calibration with a
+series of matrix-matched standards.
 
 ### Synthetic calibration dataset
 
@@ -161,8 +162,9 @@ wavelength and processing contract. Its noise is the variation of the
 integrated response (or internal-standard ratio) across shots, not
 variation across channels. Confirm performance independently near any
 proposed instrument limit. PLS returns `NA` for LOD/LOQ and reports
-training RMSE separately; missing limits produce missing below-limit
-flags rather than a claim that a result exceeds a known limit.
+training RMSE separately. If a limit is missing, the corresponding
+below-limit flag remains missing. An exceedance of a known limit cannot
+be inferred.
 
 ``` r
 
@@ -177,8 +179,8 @@ ls_loq(cal)
 This calculation requires independently justified electron density,
 first ionisation energies, partition functions, resolved transitions and
 instrument-response factors. The line wavelengths must use the same air
-or vacuum convention as the measured axis. A good fit does not establish
-LTE, optical thinness or stoichiometric ablation.
+or vacuum convention as the measured axis. A good fit alone does not
+establish LTE, optical thinness or stoichiometric ablation.
 
 The example below uses fictional X/Y transitions and intensities
 calculated by an independent high-precision forward model. The ordinary

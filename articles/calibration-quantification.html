@@ -101,8 +101,9 @@
 <div class="section level2">
 <h2 id="from-peak-area-to-concentration">From peak area to concentration<a class="anchor" aria-label="anchor" href="#from-peak-area-to-concentration"></a>
 </h2>
-<p>A LIBS calibration converts measured peak area (or intensity ratio)
-to elemental concentration using a set of matrix-matched standards.</p>
+<p>In LIBS, the relationship between measured peak area (or intensity
+ratio) and elemental concentration is established by calibration with a
+series of matrix-matched standards.</p>
 <div class="section level3">
 <h3 id="synthetic-calibration-dataset">Synthetic calibration dataset<a class="anchor" aria-label="anchor" href="#synthetic-calibration-dataset"></a>
 </h3>
@@ -233,9 +234,9 @@ wavelength and processing contract. Its noise is the variation of the
 integrated response (or internal-standard ratio) across shots, not
 variation across channels. Confirm performance independently near any
 proposed instrument limit. PLS returns <code>NA</code> for LOD/LOQ and
-reports training RMSE separately; missing limits produce missing
-below-limit flags rather than a claim that a result exceeds a known
-limit.</p>
+reports training RMSE separately. If a limit is missing, the
+corresponding below-limit flag remains missing. An exceedance of a known
+limit cannot be inferred.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ls_lod.html">ls_lod</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 3361.061</span></span>
@@ -248,8 +249,8 @@ limit.</p>
 <p>This calculation requires independently justified electron density,
 first ionisation energies, partition functions, resolved transitions and
 instrument-response factors. The line wavelengths must use the same air
-or vacuum convention as the measured axis. A good fit does not establish
-LTE, optical thinness or stoichiometric ablation.</p>
+or vacuum convention as the measured axis. A good fit alone does not
+establish LTE, optical thinness or stoichiometric ablation.</p>
 <p>The example below uses fictional X/Y transitions and intensities
 calculated by an independent high-precision forward model. The ordinary
 spectrum simulator is a Gaussian display model and does not simulate

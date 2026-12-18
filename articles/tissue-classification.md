@@ -8,9 +8,8 @@ logo](figures/logo-dark.svg)
 library(libscanR)
 ```
 
-This vignette uses synthetic spectra. It illustrates exploratory
-calculations; it does not validate tissue identity, diagnostic
-thresholds or clinical performance.
+The exploratory calculations are based on synthetic spectra. They do not
+validate tissue identity, diagnostic thresholds or clinical performance.
 
 ## Example: 5 simulated tissue types
 
@@ -70,11 +69,11 @@ attributing a difference to an element.
 
 ## PLS-DA classification
 
-The confusion matrix below uses held-out sample-level predictions. Its
-basis is recorded in `evaluation_basis`; `validation = "none"` instead
-reports optimistic training performance. Patient- or site-level
-separation must be designed outside this illustrative sample-level
-evaluation.
+The confusion matrix is based on sample-level predictions for the
+held-out data. Its basis is recorded in `evaluation_basis`;
+`validation = "none"` instead reports optimistic training performance.
+Patient- or site-level separation must be designed outside this
+illustrative sample-level evaluation.
 
 ``` r
 
