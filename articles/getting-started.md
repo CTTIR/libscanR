@@ -3,6 +3,9 @@
 ![libscanR logo](figures/logo.svg)![libscanR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889942` is reserved for `libscanR` and
+will resolve after publication.
+
 ``` r
 
 library(libscanR)
@@ -116,7 +119,7 @@ spec_in
 #> <libs_spectrum>
 #> • Range: 200-900 nm (1024 channels)
 #> • Shots: 1
-#> • Sample: "file1e631fbadccc"
+#> • Sample: "file1e6440d171c"
 #> • Baseline corrected: FALSE
 ```
 

@@ -3,6 +3,9 @@
 ![libscanR logo](figures/logo.svg)![libscanR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889942` is reserved for `libscanR` and
+will resolve after publication.
+
 ``` r
 
 library(libscanR)
