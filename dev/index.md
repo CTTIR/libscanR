@@ -1,6 +1,9 @@
 # libscanR ![libscanR logo](reference/figures/logo-with-name.png)
 
-Vendor-agnostic analysis and visualization of **Laser-Induced Breakdown
+Zenodo DOI reserved for the release: `10.5281/zenodo.21889942` (not yet
+published).
+
+Vendor-agnostic analysis and visualisation of **Laser-Induced Breakdown
 Spectroscopy (LIBS)** data in R, with a focus on biomedical tissue
 research. This is experimental research software. Synthetic examples and
 heuristic tissue labels do not establish clinical performance.
@@ -8,11 +11,11 @@ heuristic tissue labels do not establish clinical performance.
 ## Features
 
 - **Import**: Generic CSV/TSV/TXT, SciAps Z-series, Applied Spectra
-  J200/Aurora, auto-detection.
-- **Preprocessing**: SNIP/ALS baseline correction, five normalization
+  J200/Aurora, ESAWIN ASCII (.spa) and auto-detection.
+- **Preprocessing**: SNIP/ALS baseline correction, five normalisation
   modes, Savitzky-Golay / Gaussian / moving-average / median smoothing,
   shot averaging with outlier removal, wavelength cropping, gate delay
-  optimization.
+  optimisation.
 - **Peak analysis**: SNR+prominence peak detection; identification
   against a user-supplied local atomic reference. No NIST compilation is
   bundled. Missing transition rates and ambiguous candidates remain
@@ -28,10 +31,10 @@ heuristic tissue labels do not establish clinical performance.
   elemental ratios; discriminating-line analysis with FDR correction.
 - **Spatial mapping**: Single-element and multi-element 2-D maps from
   raster-scan datasets.
-- **Visualization**: Publication-ready ggplot2 plots; custom
+- **Visualisation**: Publication-ready ggplot2 plots; custom
   [`theme_libs()`](https://cttir.github.io/libscanR/dev/reference/theme_libs.md)
-  and wavelength color scale.
-- **Shiny app**: Six-tab interactive explorer
+  and wavelength colour scale.
+- **Shiny app**: Eight-tab interactive explorer
   ([`ls_run_app()`](https://cttir.github.io/libscanR/dev/reference/ls_run_app.md)).
 - **Reproducible examples**:
   [`ls_example_data()`](https://cttir.github.io/libscanR/dev/reference/ls_example_data.md)
@@ -68,6 +71,202 @@ A CRAN release and the previously recorded Zenodo identifier were not
 confirmed during the maintenance audit on 3 November 2026. No new CRAN
 or archival release is claimed here.
 
+## Discover spectral differences first
+
+Start with the complete recorded grid. Compare spectral shape with
+absolute intensity, inspect the strongest separating wavelengths and
+check the scan order. Bring in candidate lines only after fitting. These
+two examples are fictional peaks in the simulation. The third window
+lies between them.
+
+``` r
+
+library(libscanR)
+x <- ls_simulate_scans()
+fit <- ls_discover(x, unit = "scan")
+ls_plot_discovery(fit, "scores")
+ls_plot_discovery(fit, "regions")
+
+lines <- data.frame(element = c("Demo A", "Demo B", "Off peak"),
+                    wavelength_nm = c(412, 414, 413))
+probe <- ls_probe_elements(x, fit, lines)
+ls_plot_elements(probe)
+```
+
+![Three groups of simulated scan means in the PCA
+display](reference/figures/discovery-groups.png)![Contribution of each
+leading channel to the
+separation](reference/figures/discovery-ranking.png)![Signed contrasts
+in the two simulated peaks and an off-peak
+window](reference/figures/discovery-contrasts.png)
+
+Open
+[`vignette("discover-then-probe", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/discover-then-probe.md)
+or try **Import → Explore repeated scans → Discovery** in
+[`ls_run_app()`](https://cttir.github.io/libscanR/dev/reference/ls_run_app.md).
+[Regenerate the
+figures](https://cttir.github.io/libscanR/dev/inst/scripts/discovery-gallery.R).
+Groups can reflect drift or background. Proximity to a reference
+wavelength alone cannot identify an element.
+
+### Compare the same groups in five views
+
+[`ls_embed()`](https://cttir.github.io/libscanR/dev/reference/ls_embed.md)
+compares PCA, t-SNE, UMAP, SONG and SOREN. Each method uses the same
+input units and the colours from full-spectrum discovery. Compare
+neighbour overlap with the rank correlation of all pairwise distances.
+Rings show overlapping observations at a common position.
+
+``` r
+
+# Optional engines for the complete comparison
+install.packages(c("Rtsne", "uwot"))
+remotes::install_github("CTTIR/songR", upgrade = "never")
+remotes::install_github("CTTIR/sorenR", upgrade = "never")
+
+views <- ls_embed(ls_discover(x, unit = "spectrum"), seed = 42)
+ls_plot_embedding(views, ncol = 3)
+views$diagnostics
+```
+
+![Five full-spectrum views of the same 216 simulated
+observations](reference/figures/discovery-maps.png)
+
+Five full-spectrum views of the same 216 simulated observations
+
+For a subset, pass `methods = c("pca", "umap")` or `methods = "pca"`. In
+Shiny, select **Compare projections** after **Discover clusters**.
+Changing the projection seed or method keeps the original groups and any
+probed lines in place.
+
+### Check distances and repeated measurements
+
+The optional sixth projection is metric MDS. Use a Shepard diagram to
+compare individual pairs with the original distances. For a balanced
+series, separate differences between sources from changes across passes.
+The built-in metric fit uses SMACOF. It requires no additional package.
+The [scan
+vignette](https://cttir.github.io/libscanR/dev/vignettes/scan-effects.Rmd)
+also compares classical MDS in
+[`stats::cmdscale()`](https://rdrr.io/r/stats/cmdscale.html) and a
+matched-start check with
+[smacof](https://CRAN.R-project.org/package=smacof).
+
+``` r
+
+x <- ls_simulate_scans(42)
+d <- ls_discover(x, unit = "scan", mode = "shape")
+e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
+ls_plot_shepard(d, e)
+u <- d$assignments[!duplicated(d$assignments$unit_id), ]
+m <- x$sample_info[match(u$sample_id, x$sample_info$sample_id), ]
+f <- ls_scan_effects(d, interaction(m$series, m$level), m$pass)
+ls_plot_effects(f, "shares")
+ls_plot_scan_pair(d, 1, 7, center_nm = 412)
+```
+
+![Pairwise distances in the two simulated
+projections](reference/figures/effects-shepard.png)![Source, pass and
+residual variation in the simulated
+scans](reference/figures/effects-shares.png)![Two input scans and their
+local flanks around a fictional
+peak](reference/figures/effects-pair.png)
+
+The [worked
+example](https://cttir.github.io/libscanR/dev/vignettes/scan-effects.Rmd)
+checks the source keys, three background settings and sensitivity to
+omitting complete passes. [Recreate the
+figures](https://cttir.github.io/libscanR/dev/inst/scripts/effects-gallery.R)
+using simulated data.
+
+### Inspect an annotated heatmap
+
+Install the optional graphics dependencies with
+`BiocManager::install(c("ComplexHeatmap", "circlize"))`. Carry the
+original spectral tree into the display, then add sample annotations by
+acquisition ID. The combined view aligns ranked channels and candidate
+line contrasts.
+
+``` r
+
+key <- x$sample_info[c("sample_id", "series", "level", "pass")]
+key$pass <- factor(key$pass)
+heat <- ls_heatmap_data(fit, probe, key, n_regions = 8)
+ComplexHeatmap::draw(ls_plot_heatmap(heat))
+```
+
+![Simulated spectra and local contrasts in matching
+columns](reference/figures/heatmap-combined.png)
+
+Simulated spectra and local contrasts in matching columns
+
+Use `view = "distance"` for pairwise distances or `view = "overview"`
+for the entire grid. Spectral rows use z-scores for display. Inspect
+`heat$elements` for signed values. The [gallery
+script](https://cttir.github.io/libscanR/dev/inst/scripts/heatmap-gallery.R)
+and
+[`vignette("complex-heatmaps", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/complex-heatmaps.md)
+reproduce the examples.
+
+## Repeated scans
+
+[`vignette("repeated-scans", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/repeated-scans.md)
+shows how to read an ordered file list, flag reference positions, tidy
+the channels, calculate signed band contrasts and plot technical
+variation.
+
+### Scan laboratory
+
+Open the simulated scan laboratory with
+[`vignette("scan-laboratory", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/scan-laboratory.md).
+The two runs contain the same three fictional materials. Only the second
+has extra interference at positions 8 to 10 near 414 nm. Grey tiles
+retain the leading positions excluded from the summaries.
+
+![Signed contrasts in the two simulated runs for peaks at 412 and 414
+nm.](reference/figures/scan-map.png)
+
+Signed contrasts in the two simulated runs for peaks at 412 and 414 nm.
+
+``` r
+
+library(libscanR)
+d <- ls_simulate_scans()
+ls_plot_scan_spectra(d, "level")
+m <- d$sample_info
+k <- m$included & m$series == "Run A"
+fit <- ls_fit_profile(d, m$sample_id[k & m$level == "Strong"],
+                      m$sample_id[k & m$level == "Blank"],
+                      c(412, 414), half_width = 10)
+ls_plot_profile(fit)
+test <- ls_score_profile(d[m$included & m$series == "Run B"], fit)
+ls_run_app(data = d)
+```
+
+![Two local reference profiles after subtracting a straight line in each
+window.](reference/figures/scan-template.png)
+
+Two local reference profiles after subtracting a straight line in each
+window.
+
+The check material has a nominal amplitude of 35 on the fitted scale.
+Pooling the visits hides the change in response across passes. The
+variation here is technical. A score gives no chemical identification.
+
+![Held-out net amplitudes decrease across three visits to the same
+material.](reference/figures/scan-transfer.png)
+
+Held-out net amplitudes decrease across three visits to the same
+material.
+
+To regenerate all eight figures, run
+`source(system.file("scripts", "scan-gallery.R", package = "libscanR"))`
+and call `scan_gallery("figures")`. With Plotly, htmlwidgets and Pandoc
+available, `scan_gallery("figures", interactive = TRUE)` adds a
+rotatable surface. In Shiny, choose **Explore repeated scans** under
+**Import** and switch between the 412 and 414 nm windows under
+**Scans**.
+
 ## Quick start
 
 ``` r
@@ -81,7 +280,7 @@ spec <- ls_simulate_spectrum(
   seed = 1
 )
 
-# Preprocess: baseline, smooth, normalize
+# Preprocess: baseline, smooth, normalise
 spec_proc <- spec |>
   ls_baseline(method = "snip") |>
   ls_smooth(method = "moving_avg", window = 5) |>
@@ -121,16 +320,20 @@ atomic values.
     the downloaded CSV and its actual query URL locally. Do not
     open/save it through a spreadsheet application before conversion.
 
-2.  Use Python 3.9 or newer (standard library only). The example date
-    and query URL below must be replaced with your actual download date
-    and URL. `local-data/` is ignored by Git and source-package builds:
+2.  Save your CSV as `local-data/nist-download.csv`. Replace the date
+    and URL with the actual retrieval date and NIST query URL. Git and
+    source package builds ignore `local-data/`.
 
-    ``` sh
-    mkdir -p local-data
-    # Save your download as local-data/nist-download.csv first.
-    importer="$(Rscript -e 'cat(system.file("scripts", "import_nist.py", package = "libscanR"))')"
-    python3 "$importer" local-data/nist-download.csv local-data/atomic-lines.csv \
-      --retrieved-date YYYY-MM-DD --source-url 'PASTE_THE_ACTUAL_NIST_QUERY_URL'
+    ``` r
+
+    library(libscanR)
+    receipt <- ls_import_nist(
+      input = "local-data/nist-download.csv",
+      output = "local-data/atomic-lines.csv",
+      retrieved_date = "YYYY-MM-DD",
+      source_url = "PASTE_THE_ACTUAL_NIST_QUERY_URL"
+    )
+    receipt$rows
     ```
 
     The importer preserves all supplied rows, prefers Ritz wavelengths,
@@ -205,6 +408,11 @@ Saha-Boltzmann implementation must be recalculated.
 
 ## Workflow vignettes
 
+- [`vignette("scan-effects", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/scan-effects.md)
+- [`vignette("complex-heatmaps", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/complex-heatmaps.md)
+- [`vignette("discover-then-probe", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/discover-then-probe.md)
+- [`vignette("scan-laboratory", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/scan-laboratory.md)
+- [`vignette("repeated-scans", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/repeated-scans.md)
 - [`vignette("getting-started", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/getting-started.md)
 - [`vignette("preprocessing-workflow", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/preprocessing-workflow.md)
 - [`vignette("calibration-quantification", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/calibration-quantification.md)
@@ -218,12 +426,12 @@ Saha-Boltzmann implementation must be recalculated.
 citation("libscanR")
 ```
 
-## License
+## Licence
 
-Software: MIT © Raban Heller. No NIST reference compilation, selected
+Software: MIT © R. Heller. No NIST reference compilation, selected
 source rows or legacy atomic table is distributed in this source tree or
 package. References downloaded by users retain their providers’ terms;
-the software license grants no rights in those files. See
+the software licence grants no rights in those files. See
 `inst/NOTICE-NIST.md`.
 
 ## Use of LLM tools

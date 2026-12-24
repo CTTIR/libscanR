@@ -35,7 +35,11 @@ ls_baseline(
 - method:
 
   Character. One of `"snip"`, `"als"`, `"rolling_ball"`, `"linear"`,
-  `"polynomial"`. Default `"snip"`.
+  `"polynomial"`, `"median"` or `"asls"`. Default `"snip"`. The legacy
+  `"als"` uses equally spaced channel indices. For `"asls"` differences
+  are divided by the recorded wavelength steps, scaled to a median step
+  of one per segment. The running median uses a symmetric window with
+  reflected endpoints.
 
 - iterations:
 
@@ -55,7 +59,8 @@ ls_baseline(
 
 - radius:
 
-  Integer. Rolling-ball radius in channels. Default 50.
+  Integer. Rolling-ball or running median radius in channels. Default
+  50.
 
 - ...:
 
@@ -63,8 +68,20 @@ ls_baseline(
 
 ## Value
 
-Same class as input with baseline-corrected intensities; the estimated
-baseline is stored in the `baseline` element for inspection.
+Same class as input with baseline-corrected intensities. `baseline`
+stores the mean estimated baseline across shots.
+
+## Details
+
+Steps greater than five times the median channel spacing start a new
+segment. Baselines are estimated independently in each segment. This
+heuristic cannot detect every missing channel. Inspect the axis first.
+SNIP shifts a segment with negative intensities to a minimum of zero and
+reverses the shift after clipping. Earlier versions reflected negative
+values using their absolute magnitudes. The linear baseline joins median
+wavelength and intensity pairs in symmetric endpoint windows of 2
+percent (at least one channel). The polynomial fit centres and scales
+wavelengths. Refit models after reprocessing.
 
 ## Examples
 

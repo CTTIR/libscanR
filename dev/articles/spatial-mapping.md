@@ -3,6 +3,9 @@
 ![libscanR logo](figures/logo.svg)![libscanR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889942` is reserved for `libscanR` and
+will resolve after publication.
+
 ``` r
 
 library(libscanR)
@@ -18,9 +21,17 @@ ds
 
 The simulated tissue section has:
 
-- A left-to-right **Ca** gradient (decreasing)
-- A top-to-bottom **Fe** gradient (increasing)
-- A **Zn**-enriched hotspot simulating a tumor region
+- A left-to-right **Ca** gradient (decreasing with `x_pos`)
+- A bottom-to-top **Fe** gradient (increasing with `y_pos`, plotted
+  upwards)
+- A **Zn**-enriched hotspot simulating a tumour region
+
+At the low line strengths used in this example, the simulated shot noise
+is large in relation to the specified patterns. Consequently, the
+single-pixel maps appear noisy: the Ca gradient is visible, while the Fe
+gradient and the Zn hotspot are faint. The hotspot summary at the end of
+this article lists the highest-response Zn pixels; at this noise level
+they need not cluster at the designed centre (8, 8).
 
 ## Build a single elemental map
 
@@ -45,8 +56,9 @@ ls_plot_map_panel(maps)
 ```
 
 ![Three fictional raster maps labelled Ca, Fe and Zn, each showing
-integrated response at its specified teaching wavelength and its own
-colour scale.](spatial-mapping_files/figure-html/panel-1.png)
+integrated response at its specified teaching wavelength, min-max scaled
+within each map to a shared 0 to 1 viridis colour
+scale.](spatial-mapping_files/figure-html/panel-1.png)
 
 ## Applying a calibration to the map
 

@@ -4,7 +4,9 @@ Zooms into a specified wavelength range and annotates peaks when a user
 reference is configured. With default `elements = NULL` and no
 reference, the spectrum remains visible and a subtitle reports
 unavailable annotations. Explicitly requesting element labels requires a
-configured reference.
+configured reference. Line breaks use the median spacing of the cropped
+axis, as in
+[`ls_plot_spectrum()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_spectrum.md).
 
 ## Usage
 

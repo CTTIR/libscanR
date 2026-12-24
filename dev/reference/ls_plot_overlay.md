@@ -1,7 +1,9 @@
 # Overlay Multiple Spectra
 
-Plots multiple spectra on the same axes, optionally colored by a
-grouping variable.
+Plots multiple spectra on the same axes, optionally coloured by a
+grouping variable. Each trace breaks at steps greater than five median
+channel spacings, as in
+[`ls_plot_spectrum()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_spectrum.md).
 
 ## Usage
 
@@ -19,7 +21,7 @@ ls_plot_overlay(dataset, color_by = NULL, normalize = FALSE, alpha = 0.5)
 
 - color_by:
 
-  Character. Column in `sample_info` for color mapping. Default `NULL`.
+  Character. Column in `sample_info` for colour mapping. Default `NULL`.
 
 - normalize:
 
@@ -38,5 +40,8 @@ A ggplot2 object.
 
 ``` r
 ds <- ls_example_data("tissue")
-ls_plot_overlay(ds[1:10], color_by = "tissue")
+# Three spectra from each of the five fictional tissue labels
+keep <- unlist(lapply(split(seq_len(length(ds)), ds$sample_info$tissue),
+                      utils::head, 3))
+ls_plot_overlay(ds[keep], color_by = "tissue")
 ```

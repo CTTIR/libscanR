@@ -1,8 +1,10 @@
 # Read SciAps LIBS Data
 
-Parses output files from SciAps handheld LIBS analyzers (Z-series). The
+Parses output files from SciAps handheld LIBS analysers (Z-series). The
 SciAps export format typically includes metadata lines preceded by `#`
-or a keyword header, followed by a wavelength/intensity table.
+or a keyword header, followed by a wavelength/intensity table. Gate
+delay and integration values in ns, us, ms or s are converted to
+microseconds. Values with no unit are assumed to be microseconds.
 
 ## Usage
 

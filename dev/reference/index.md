@@ -4,7 +4,7 @@
 
 - [`libscanR`](https://cttir.github.io/libscanR/dev/reference/libscanR-package.md)
   [`libscanR-package`](https://cttir.github.io/libscanR/dev/reference/libscanR-package.md)
-  : libscanR: Analysis and Visualization of LIBS Spectra
+  : libscanR: Analysis and Visualisation of LIBS Spectra
 
 ## Import & Export
 
@@ -20,6 +20,24 @@
   : Read Applied Spectra / Aurora Data
 - [`ls_read_auto()`](https://cttir.github.io/libscanR/dev/reference/ls_read_auto.md)
   : Auto-Detect and Read LIBS Data
+- [`ls_read_esawin()`](https://cttir.github.io/libscanR/dev/reference/ls_read_esawin.md)
+  : Read a single ESAWIN ASCII spectrum
+- [`ls_read_scans()`](https://cttir.github.io/libscanR/dev/reference/ls_read_scans.md)
+  : Import repeated scans in acquisition order
+- [`ls_tidy_spectra()`](https://cttir.github.io/libscanR/dev/reference/ls_tidy_spectra.md)
+  : Tidy spectral channels without averaging shots
+- [`ls_scan_bands()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_bands.md)
+  [`ls_scan_summary()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_bands.md)
+  [`ls_plot_scans()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_bands.md)
+  : Compute, summarise and display scan contrasts
+- [`ls_scan_qc()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_qc.md)
+  [`ls_plot_scan_spectra()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_qc.md)
+  [`ls_plot_scan_trends()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_qc.md)
+  : Inspect signed channel values and repeated scan variation
+- [`ls_fit_profile()`](https://cttir.github.io/libscanR/dev/reference/ls_fit_profile.md)
+  [`ls_score_profile()`](https://cttir.github.io/libscanR/dev/reference/ls_fit_profile.md)
+  [`ls_plot_profile()`](https://cttir.github.io/libscanR/dev/reference/ls_fit_profile.md)
+  : Fit and reuse a local spectral reference profile
 - [`ls_write_csv()`](https://cttir.github.io/libscanR/dev/reference/ls_write_csv.md)
   : Write a LIBS Spectrum to CSV
 - [`ls_export_spectra()`](https://cttir.github.io/libscanR/dev/reference/ls_export_spectra.md)
@@ -45,7 +63,7 @@
 - [`ls_baseline()`](https://cttir.github.io/libscanR/dev/reference/ls_baseline.md)
   : Baseline Correction
 - [`ls_normalize()`](https://cttir.github.io/libscanR/dev/reference/ls_normalize.md)
-  : Normalize Spectra
+  : Normalise Spectra
 - [`ls_smooth()`](https://cttir.github.io/libscanR/dev/reference/ls_smooth.md)
   : Smooth Spectra
 - [`ls_crop()`](https://cttir.github.io/libscanR/dev/reference/ls_crop.md)
@@ -53,7 +71,34 @@
 - [`ls_average_shots()`](https://cttir.github.io/libscanR/dev/reference/ls_average_shots.md)
   : Average Replicate Shots
 - [`ls_gate_optimize()`](https://cttir.github.io/libscanR/dev/reference/ls_gate_optimize.md)
-  : Gate Delay Optimization
+  : Gate Delay Optimisation
+
+## Full spectra and candidate elements
+
+- [`ls_discover()`](https://cttir.github.io/libscanR/dev/reference/ls_discover.md)
+  : Discover differences across complete spectra before choosing
+  elements
+- [`ls_plot_discovery()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_discovery.md)
+  : View a label-free full-spectrum partition
+- [`ls_embed()`](https://cttir.github.io/libscanR/dev/reference/ls_embed.md)
+  : Compare unsupervised views of a full-spectrum discovery
+- [`ls_plot_embedding()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_embedding.md)
+  : Plot comparable two-dimensional views of the same observations
+- [`ls_plot_shepard()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_shepard.md)
+  : Inspect distortions of full-spectrum distances in projection maps
+- [`ls_plot_scan_pair()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_scan_pair.md)
+  : Compare two input spectra or scan means behind a discovery
+- [`ls_scan_effects()`](https://cttir.github.io/libscanR/dev/reference/ls_scan_effects.md)
+  : Decompose balanced repeated scans by source and pass
+- [`ls_plot_effects()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_effects.md)
+  : Inspect variation by source and acquisition pass
+- [`ls_heatmap_data()`](https://cttir.github.io/libscanR/dev/reference/ls_heatmap_data.md)
+  : Align heatmap panels to one full-spectrum partition
+- [`ls_plot_heatmap()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_heatmap.md)
+  : Build an annotated ComplexHeatmap from spectral discovery
+- [`ls_probe_elements()`](https://cttir.github.io/libscanR/dev/reference/ls_probe_elements.md)
+  [`ls_plot_elements()`](https://cttir.github.io/libscanR/dev/reference/ls_probe_elements.md)
+  : Compare candidate reference lines across discovered clusters
 
 ## Peak Analysis
 
@@ -63,6 +108,8 @@
   : Identify Peaks Against the NIST Line Database
 - [`ls_peak_area()`](https://cttir.github.io/libscanR/dev/reference/ls_peak_area.md)
   : Calculate Peak Area
+- [`ls_import_nist()`](https://cttir.github.io/libscanR/dev/reference/ls_import_nist.md)
+  : Convert a Local NIST ASD Line Export
 - [`ls_element_db()`](https://cttir.github.io/libscanR/dev/reference/ls_element_db.md)
   : Read a User-Supplied Atomic Line Reference
 
@@ -106,7 +153,7 @@
 - [`ls_tissue_discriminate()`](https://cttir.github.io/libscanR/dev/reference/ls_tissue_discriminate.md)
   : Tissue Discrimination Analysis
 
-## Visualization
+## Visualisation
 
 - [`ls_plot_spectrum()`](https://cttir.github.io/libscanR/dev/reference/ls_plot_spectrum.md)
   : Plot a LIBS Spectrum
@@ -135,7 +182,7 @@
 - [`theme_libs()`](https://cttir.github.io/libscanR/dev/reference/theme_libs.md)
   : LIBS Theme for ggplot2
 - [`scale_color_wavelength()`](https://cttir.github.io/libscanR/dev/reference/scale_color_wavelength.md)
-  : Wavelength-Based Color Scale
+  : Wavelength-Based Colour Scale
 
 ## Shiny Application
 
@@ -144,6 +191,8 @@
 
 ## Example Data
 
+- [`ls_simulate_scans()`](https://cttir.github.io/libscanR/dev/reference/ls_simulate_scans.md)
+  : Simulate two series of repeated scans with known signal levels
 - [`ls_simulate_spectrum()`](https://cttir.github.io/libscanR/dev/reference/ls_simulate_spectrum.md)
   : Simulate a LIBS Spectrum
 - [`ls_example_data()`](https://cttir.github.io/libscanR/dev/reference/ls_example_data.md)

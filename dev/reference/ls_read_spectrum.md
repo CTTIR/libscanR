@@ -35,7 +35,9 @@ ls_read_spectrum(
 - intensity_col:
 
   Column index/indices or name(s) for intensity values. Multiple columns
-  are interpreted as multiple shots. Default 2.
+  represent multiple shots. By default all columns except the wavelength
+  column are used. An explicit index selects only that column. The
+  wavelength column cannot also be used as intensity.
 
 - skip:
 

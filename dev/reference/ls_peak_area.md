@@ -19,14 +19,18 @@ ls_peak_area(x, center_nm, window_nm = 1, method = "trapezoidal")
 
 - center_nm:
 
-  Numeric. Peak center wavelength (nm).
+  Numeric. Peak centre wavelength (nm).
 
 - window_nm:
 
   Numeric. Integration window width. Default 1. To support coarsely
   sampled input, the effective window is at least five median channel
-  spacings, with up to five nearest channels used at edges. This does
-  not resolve overlapping lines; inspect instrument resolution and the
+  spacings. The window must contain at least three measured channels
+  bracketing the centre, all within a single segment. A step greater
+  than five median channel spacings separates segments. Previous
+  versions could borrow unrelated channels or integrate over gaps.
+  Examine irregularly sampled axes before integration. This does not
+  resolve overlapping lines; inspect instrument resolution and the
   integration region before interpreting an area as an element.
 
 - method:

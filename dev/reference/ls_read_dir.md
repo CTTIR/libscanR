@@ -7,7 +7,7 @@ Batch-imports spectrum files from a directory into a `libs_dataset`.
 ``` r
 ls_read_dir(
   dir,
-  pattern = "\\.(csv|tsv|txt)$",
+  pattern = "\\.(csv|tsv|txt|asc|spa)$",
   recursive = FALSE,
   sample_info = NULL,
   ...
@@ -22,7 +22,9 @@ ls_read_dir(
 
 - pattern:
 
-  Character. File pattern (regex). Default `"\\.(csv|tsv|txt)$"`.
+  Character. File pattern (regex). By default CSV, TSV, TXT, ASC and SPA
+  extensions are matched regardless of case. Custom patterns are
+  case-sensitive.
 
 - recursive:
 
@@ -36,8 +38,11 @@ ls_read_dir(
 
 - ...:
 
-  Additional arguments passed to
-  [`ls_read_spectrum()`](https://cttir.github.io/libscanR/dev/reference/ls_read_spectrum.md).
+  With no arguments or just `verbose`, files are dispatched via
+  [`ls_read_auto()`](https://cttir.github.io/libscanR/dev/reference/ls_read_auto.md).
+  Extra column or format arguments select
+  [`ls_read_spectrum()`](https://cttir.github.io/libscanR/dev/reference/ls_read_spectrum.md)
+  for tabular files. ESAWIN accepts only `verbose`.
 
 ## Value
 

@@ -31,3 +31,13 @@ predict(object, newdata, ...)
 ## Value
 
 Numeric vector of predicted concentrations.
+
+## Examples
+
+``` r
+ds <- ls_example_data("calibration")
+cal <- ls_calibrate(ds, "Ca", 393.37, ds$sample_info$concentration,
+                    verbose = FALSE)
+predict(cal, newdata = cal$intensities[1:3])
+#> [1] 1707.85526   27.12507  678.89805
+```

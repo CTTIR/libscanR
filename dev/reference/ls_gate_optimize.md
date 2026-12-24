@@ -1,6 +1,6 @@
-# Gate Delay Optimization
+# Gate Delay Optimisation
 
-Analyzes SNR and signal-to-background ratios across spectra acquired at
+Analyses SNR and signal-to-background ratios across spectra acquired at
 different gate delays to recommend optimal timing for a target line.
 
 ## Usage
@@ -35,6 +35,10 @@ A
 [`tibble::tibble()`](https://tibble.tidyverse.org/reference/tibble.html)
 with columns `gate_delay_us`, `snr`, `sbr`, `peak_intensity`, with
 attribute `"recommended"` giving the row index of the highest SNR.
+Unmeasured targets have missing results and are excluded from ranking.
+If no target is covered the index is `NA_integer_`. Only channels in the
+target segment contribute to signal and background. A step greater than
+five median channel spacings separates segments.
 
 ## Examples
 

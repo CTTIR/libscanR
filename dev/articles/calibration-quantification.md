@@ -3,6 +3,9 @@
 ![libscanR logo](figures/logo.svg)![libscanR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889942` is reserved for `libscanR` and
+will resolve after publication.
+
 ``` r
 
 library(libscanR)
@@ -10,8 +13,9 @@ library(libscanR)
 
 ## From peak area to concentration
 
-A LIBS calibration converts measured peak area (or intensity ratio) to
-elemental concentration using a set of matrix-matched standards.
+In LIBS, the relationship between measured peak area (or intensity
+ratio) and elemental concentration is established by calibration with a
+series of matrix-matched standards.
 
 ### Synthetic calibration dataset
 
@@ -34,7 +38,7 @@ cal <- ls_calibrate(cal_ds, element = "Ca", line_nm = 393.37,
 cal
 ```
 
-### Visualize
+### Visualise
 
 ``` r
 
@@ -161,8 +165,9 @@ wavelength and processing contract. Its noise is the variation of the
 integrated response (or internal-standard ratio) across shots, not
 variation across channels. Confirm performance independently near any
 proposed instrument limit. PLS returns `NA` for LOD/LOQ and reports
-training RMSE separately; missing limits produce missing below-limit
-flags rather than a claim that a result exceeds a known limit.
+training RMSE separately. If a limit is missing, the corresponding
+below-limit flag remains missing. An exceedance of a known limit cannot
+be inferred.
 
 ``` r
 
@@ -175,10 +180,10 @@ ls_loq(cal)
 ## Relative elemental amounts under a two-stage LTE model
 
 This calculation requires independently justified electron density,
-first ionization energies, partition functions, resolved transitions and
+first ionisation energies, partition functions, resolved transitions and
 instrument-response factors. The line wavelengths must use the same air
-or vacuum convention as the measured axis. A good fit does not establish
-LTE, optical thinness or stoichiometric ablation.
+or vacuum convention as the measured axis. A good fit alone does not
+establish LTE, optical thinness or stoichiometric ablation.
 
 The example below uses fictional X/Y transitions and intensities
 calculated by an independent high-precision forward model. The ordinary
@@ -215,9 +220,9 @@ attr(result, "line_diagnostics")
 ```
 
 The expected temperature is 10000 K and the relative elemental number
-fractions are X = 0.7 and Y = 0.3. Fractions are normalized over the
+fractions are X = 0.7 and Y = 0.3. Fractions are normalised over the
 supplied elements only; they are not mass fractions or absolute
-concentrations. The model includes neutral and singly ionized stages,
+concentrations. The model includes neutral and singly ionised stages,
 excluding molecules and higher charge states. No real instrument or
 tissue data were used to qualify this example.
 

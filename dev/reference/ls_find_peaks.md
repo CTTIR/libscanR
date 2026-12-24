@@ -1,7 +1,12 @@
 # Find Emission Peaks
 
 Detects peaks in a LIBS spectrum using local maxima detection with
-prominence and signal-to-noise filtering.
+prominence and signal-to-noise filtering. Wavelength steps greater than
+five median channel spacings separate segments. Boundary channels cannot
+be peaks. Prominence, width and local area stay within a segment, and
+noise estimation excludes differences across breaks. The local area uses
+1.5 times the width at half prominence and includes at least the
+immediate neighbours. This avoids returning zero for a one-channel peak.
 
 ## Usage
 
@@ -24,7 +29,8 @@ ls_find_peaks(
 
 - snr_threshold:
 
-  Numeric. Minimum signal-to-noise ratio. Default 3.
+  Numeric. Minimum signal-to-noise ratio, as defined in Details. Default
+  3.
 
 - min_prominence:
 
@@ -41,6 +47,23 @@ A
 [`tibble::tibble()`](https://tibble.tidyverse.org/reference/tibble.html)
 with columns `wavelength_nm`, `intensity`, `snr`, `prominence`,
 `fwhm_nm`, `area`, sorted by intensity descending.
+
+## Details
+
+The signal-to-noise ratio is the height of a local maximum above the
+median intensity of the whole spectrum, divided by a robust noise
+estimate: the [`stats::mad()`](https://rdrr.io/r/stats/mad.html) of the
+first differences divided by `sqrt(2)` (the standard deviation of the
+intensities for spectra with fewer than five channels). When that
+estimate is zero or undefined the noise is set to 1, so the ratio is the
+height above the median in intensity units. Because the reference level
+is the spectrum median rather than the local background, noise maxima on
+the high side of a sloping plasma continuum, and on the positive noise
+floor left by
+[`ls_baseline()`](https://cttir.github.io/libscanR/dev/reference/ls_baseline.md),
+can pass the SNR threshold. Use `min_prominence`, a higher
+`snr_threshold` or the `prominence` column to separate emission lines
+from such noise maxima.
 
 ## Examples
 

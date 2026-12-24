@@ -3,19 +3,22 @@
 ![libscanR logo](figures/logo.svg)![libscanR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889942` is reserved for `libscanR` and
+will resolve after publication.
+
 ``` r
 
 library(libscanR)
 ```
 
-LIBS spectra typically contain a continuum background, electronic noise,
-and shot-to-shot intensity variation. `libscanR` provides chainable
-preprocessing primitives: baseline correction, normalization, smoothing,
-cropping, and shot averaging.
+In LIBS spectra, a continuum background and electronic noise are
+typically observed in addition to shot-to-shot variation in intensity.
+`libscanR` provides chainable preprocessing primitives: baseline
+correction, normalisation, smoothing, cropping, and shot averaging.
 
 ## Baseline correction
 
-Four methods are supported: `snip`, `als`, `rolling_ball`, `linear`,
+Five methods are supported: `snip`, `als`, `rolling_ball`, `linear`,
 `polynomial`. SNIP and ALS are the workhorses for LIBS continuum
 removal.
 
@@ -39,25 +42,33 @@ df <- rbind(
              y = libscanR:::.mean_intensity(als),
              method = "ALS")
 )
+# Okabe-Ito colours from grDevices keep the three curves distinguishable
+# for readers with colour-vision deficiencies.
+okabe_ito <- unname(grDevices::palette.colors(9, palette = "Okabe-Ito"))
 ggplot2::ggplot(df, ggplot2::aes(w, y, colour = method)) +
   ggplot2::geom_line() + theme_libs() +
+  ggplot2::scale_colour_manual(
+    values = c(raw = okabe_ito[9], SNIP = okabe_ito[6], ALS = okabe_ito[7]),
+    name = "Spectrum"
+  ) +
   ggplot2::labs(x = "Wavelength (nm)", y = "Intensity (a.u.)")
 ```
 
-![Three curves compare the raw fictional spectrum with SNIP and ALS
-baseline-corrected intensities on the same wavelength
+![Three curves compare the raw fictional spectrum (grey) with SNIP
+(blue) and ALS (vermillion) baseline-corrected intensities on the same
+wavelength
 axis.](preprocessing-workflow_files/figure-html/baseline-1.png)
 
-## Normalization
+## Normalisation
 
 Five options:
 
 ``` r
 
 norm_total <- ls_normalize(snip, method = "total")
-cat("sum after total normalization:",
+cat("sum after total normalisation:",
     round(sum(norm_total$intensity[1, ]), 2), "\n")
-#> sum after total normalization: 1
+#> sum after total normalisation: 1
 
 norm_is <- ls_normalize(snip, method = "internal_std", ref_wavelength = 589)
 ```
@@ -109,5 +120,5 @@ ls_plot_spectrum(processed)
 ```
 
 ![Fictional spectrum after the recommended SNIP, five-channel
-moving-average and total-normalization pipeline, plotted against
+moving-average and total-normalisation pipeline, plotted against
 wavelength.](preprocessing-workflow_files/figure-html/pipeline-1.png)

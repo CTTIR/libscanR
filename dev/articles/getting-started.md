@@ -3,6 +3,9 @@
 ![libscanR logo](figures/logo.svg)![libscanR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889942` is reserved for `libscanR` and
+will resolve after publication.
+
 ``` r
 
 library(libscanR)
@@ -10,13 +13,13 @@ library(libscanR)
 
 ## What is libscanR?
 
-`libscanR` provides a vendor-agnostic pipeline for Laser-Induced
-Breakdown Spectroscopy (LIBS) data, including import, preprocessing,
-peak detection, calibration, quantification, chemometrics, spatial
-mapping, and visualization. It includes explicitly fictional teaching
-datasets. Atomic-line identification requires a separately downloaded,
-user-configured reference; no NIST compilation is bundled. See the
-README for local download/import configuration.
+`libscanR` provides a vendor-independent workflow for the analysis of
+Laser-Induced Breakdown Spectroscopy (LIBS) data, including import,
+preprocessing, peak detection, calibration, quantification,
+chemometrics, spatial mapping, and visualisation. It includes explicitly
+fictional teaching datasets. Atomic-line identification requires a
+separately downloaded, user-configured reference; no NIST compilation is
+bundled. See the README for local download/import configuration.
 
 ## Core data structures
 
@@ -56,7 +59,7 @@ ls_plot_spectrum(spec)
 200 to 900 nm, including simulated peaks and a continuum
 background.](getting-started_files/figure-html/plot-raw-1.png)
 
-### Preprocess: baseline, smooth, normalize
+### Preprocess: baseline, smooth, normalise
 
 ``` r
 
@@ -68,8 +71,8 @@ ls_plot_spectrum(spec_proc)
 ```
 
 ![The same fictional spectrum after SNIP baseline correction,
-five-channel moving-average smoothing and total normalization; the
-vertical scale is normalized
+five-channel moving-average smoothing and total normalisation; the
+vertical scale is normalised
 intensity.](getting-started_files/figure-html/preprocess-1.png)
 
 ### Detect peaks without an atomic reference
@@ -81,7 +84,7 @@ head(peaks)
 #> # A tibble: 6 × 6
 #>   wavelength_nm intensity   snr prominence fwhm_nm      area
 #>           <dbl>     <dbl> <dbl>      <dbl>   <dbl>     <dbl>
-#> 1          201.   0.00271  82.6  0.0000910   0.805 0        
+#> 1          201.   0.00271  82.6  0.0000910   0.805 0.0000541
 #> 2          212.   0.00238  68.0  0.0000943   1.67  0.0000265
 #> 3          218.   0.00225  62.0  0.0000563   1.96  0.0000346
 #> 4          223.   0.00214  57.3  0.0000348   1.37  0.0000140
@@ -116,7 +119,7 @@ spec_in
 #> <libs_spectrum>
 #> • Range: 200-900 nm (1024 channels)
 #> • Shots: 1
-#> • Sample: "file1db768f14962"
+#> • Sample: "file1fac7d9749d5"
 #> • Baseline corrected: FALSE
 ```
 

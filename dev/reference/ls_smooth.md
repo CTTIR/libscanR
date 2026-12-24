@@ -3,7 +3,10 @@
 Applies spectral smoothing. Methods: `"savgol"` (Savitzky-Golay, needs
 the `signal` package when available, otherwise uses local polynomial
 least squares with an intercept), `"moving_avg"`, `"gaussian"`,
-`"median"`.
+`"median"`. Windows are applied separately to each segment bounded by
+steps larger than five median channel spacings. Each segment must be at
+least as long as the window. Savitzky-Golay requires uniform spacing
+within segments.
 
 ## Usage
 

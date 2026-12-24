@@ -1,6 +1,7 @@
 # Plot a LIBS Spectrum
 
-Generic spectrum plotter. Returns a ggplot2 object.
+The line breaks where adjacent wavelengths differ by more than five
+median channel spacings. This heuristic may miss short gaps.
 
 ## Usage
 
