@@ -32,7 +32,7 @@ mod_preprocess_ui <- function(id) {
       shiny::uiOutput(ns("state"))
     ),
     bslib::card(
-      bslib::card_header("Raw vs Processed"),
+      bslib::card_header("Raw vs processed", shiny::tags$span("First spectrum, including a flagged leading reading if present")),
       plotly::plotlyOutput(ns("compare"), height = "500px")
     )
   )
@@ -94,6 +94,7 @@ mod_preprocess_server <- function(id, rv) {
       raw_df <- data.frame(
         wavelength_nm = raw_spec$wavelength,
         intensity = libscanR:::.mean_intensity(raw_spec),
+        segment = libscanR:::.axis_segment(raw_spec$wavelength),
         kind = "raw"
       )
       dfs <- list(raw_df)
@@ -104,6 +105,7 @@ mod_preprocess_server <- function(id, rv) {
         proc_df <- data.frame(
           wavelength_nm = proc_spec$wavelength,
           intensity = libscanR:::.mean_intensity(proc_spec),
+          segment = libscanR:::.axis_segment(proc_spec$wavelength),
           kind = "processed"
         )
         dfs[[2]] <- proc_df
@@ -112,7 +114,8 @@ mod_preprocess_server <- function(id, rv) {
       p <- ggplot2::ggplot(df,
                            ggplot2::aes(x = .data$wavelength_nm,
                                         y = .data$intensity,
-                                        colour = .data$kind)) +
+                                        colour = .data$kind,
+                                        group = interaction(.data$kind, .data$segment))) +
         ggplot2::geom_line(alpha = 0.8) +
         libscanR::theme_libs() +
         ggplot2::labs(x = "Wavelength (nm)", y = "Intensity (a.u.)",

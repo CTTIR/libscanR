@@ -19,7 +19,7 @@ examples and heuristic tissue labels do not establish clinical performance.
 ## Features
 
 - **Import**: Generic CSV/TSV/TXT, SciAps Z-series, Applied Spectra J200/Aurora,
-  auto-detection.
+  ESAWIN ASCII (.spa) and auto-detection.
 - **Preprocessing**: SNIP/ALS baseline correction, five normalisation modes,
   Savitzky-Golay / Gaussian / moving-average / median smoothing, shot averaging
   with outlier removal, wavelength cropping, gate delay optimisation.
@@ -38,7 +38,7 @@ examples and heuristic tissue labels do not establish clinical performance.
   raster-scan datasets.
 - **Visualisation**: Publication-ready ggplot2 plots; custom
   `theme_libs()` and wavelength colour scale.
-- **Shiny app**: Six-tab interactive explorer (`ls_run_app()`).
+- **Shiny app**: Eight-tab interactive explorer (`ls_run_app()`).
 - **Reproducible examples**: `ls_example_data()` provides synthetic
   tissue, calibration, and spatial datasets — no instrument data required.
 
@@ -68,6 +68,159 @@ The other CSV exports do not require it.
 
 A CRAN release and the previously recorded Zenodo identifier were not confirmed
 during the maintenance audit on 3 November 2026. No new CRAN or archival release is claimed here.
+
+## Discover spectral differences first
+
+Start with the complete recorded grid. Compare spectral shape with absolute
+intensity, inspect the strongest separating wavelengths and check the scan
+order. Bring in candidate lines only after fitting. These two examples
+are fictional peaks in the simulation. The third window lies between them.
+
+```r
+library(libscanR)
+x <- ls_simulate_scans()
+fit <- ls_discover(x, unit = "scan")
+ls_plot_discovery(fit, "scores")
+ls_plot_discovery(fit, "regions")
+
+lines <- data.frame(element = c("Demo A", "Demo B", "Off peak"),
+                    wavelength_nm = c(412, 414, 413))
+probe <- ls_probe_elements(x, fit, lines)
+ls_plot_elements(probe)
+```
+
+![Three groups of simulated scan means in the PCA display](man/figures/discovery-groups.png)
+![Contribution of each leading channel to the separation](man/figures/discovery-ranking.png)
+![Signed contrasts in the two simulated peaks and an off-peak window](man/figures/discovery-contrasts.png)
+
+Open `vignette("discover-then-probe", package = "libscanR")` or try
+**Import → Explore repeated scans → Discovery** in `ls_run_app()`.
+[Regenerate the figures](inst/scripts/discovery-gallery.R).
+Groups can reflect drift or background. Proximity to a reference wavelength
+alone cannot identify an element.
+
+
+### Compare the same groups in five views
+
+`ls_embed()` compares PCA, t-SNE, UMAP, SONG and SOREN. Each method uses
+the same input units and the colours from full-spectrum discovery. Compare
+neighbour overlap with the rank correlation of all pairwise distances.
+Rings show overlapping observations at a common position.
+
+```r
+# Optional engines for the complete comparison
+install.packages(c("Rtsne", "uwot"))
+remotes::install_github("CTTIR/songR", upgrade = "never")
+remotes::install_github("CTTIR/sorenR", upgrade = "never")
+
+views <- ls_embed(ls_discover(x, unit = "spectrum"), seed = 42)
+ls_plot_embedding(views, ncol = 3)
+views$diagnostics
+```
+
+![Five full-spectrum views of the same 216 simulated observations](man/figures/discovery-maps.png)
+
+For a subset, pass `methods = c("pca", "umap")` or `methods = "pca"`.
+In Shiny, select **Compare projections** after **Discover clusters**.
+Changing the projection seed or method keeps the original groups and
+any probed lines in place.
+
+
+### Check distances and repeated measurements
+
+The optional sixth projection is metric MDS. Use a Shepard diagram to
+compare individual pairs with the original distances. For a balanced
+series, separate differences between sources from changes across passes.
+The built-in metric fit uses SMACOF. It requires no additional package.
+The [scan vignette](vignettes/scan-effects.Rmd) also compares classical
+MDS in `stats::cmdscale()` and a matched-start check with
+[smacof](https://CRAN.R-project.org/package=smacof).
+
+```r
+x <- ls_simulate_scans(42)
+d <- ls_discover(x, unit = "scan", mode = "shape")
+e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
+ls_plot_shepard(d, e)
+u <- d$assignments[!duplicated(d$assignments$unit_id), ]
+m <- x$sample_info[match(u$sample_id, x$sample_info$sample_id), ]
+f <- ls_scan_effects(d, interaction(m$series, m$level), m$pass)
+ls_plot_effects(f, "shares")
+ls_plot_scan_pair(d, 1, 7, center_nm = 412)
+```
+
+![Pairwise distances in the two simulated projections](man/figures/effects-shepard.png)
+![Source, pass and residual variation in the simulated scans](man/figures/effects-shares.png)
+![Two input scans and their local flanks around a fictional peak](man/figures/effects-pair.png)
+
+The [worked example](vignettes/scan-effects.Rmd) checks the source keys,
+three background settings and sensitivity to omitting complete passes.
+[Recreate the figures](inst/scripts/effects-gallery.R) using simulated data.
+
+### Inspect an annotated heatmap
+
+Install the optional graphics dependencies with
+`BiocManager::install(c("ComplexHeatmap", "circlize"))`. Carry the original
+spectral tree into the display, then add sample annotations by acquisition
+ID. The combined view aligns ranked channels and candidate line contrasts.
+
+```r
+key <- x$sample_info[c("sample_id", "series", "level", "pass")]
+key$pass <- factor(key$pass)
+heat <- ls_heatmap_data(fit, probe, key, n_regions = 8)
+ComplexHeatmap::draw(ls_plot_heatmap(heat))
+```
+
+![Simulated spectra and local contrasts in matching columns](man/figures/heatmap-combined.png)
+
+Use `view = "distance"` for pairwise distances or `view = "overview"` for
+the entire grid. Spectral rows use z-scores for display. Inspect
+`heat$elements` for signed values. The [gallery script](inst/scripts/heatmap-gallery.R)
+and `vignette("complex-heatmaps", package = "libscanR")` reproduce the examples.
+
+
+## Repeated scans
+
+`vignette("repeated-scans", package = "libscanR")`
+shows how to read an ordered file list, flag reference positions, tidy the
+channels, calculate signed band contrasts and plot technical variation.
+
+### Scan laboratory
+
+Open the simulated scan laboratory with `vignette("scan-laboratory", package = "libscanR")`.
+The two runs contain the same three fictional materials. Only the second
+has extra interference at positions 8 to 10 near 414 nm. Grey tiles retain
+the leading positions excluded from the summaries.
+
+![Signed contrasts in the two simulated runs for peaks at 412 and 414 nm.](man/figures/scan-map.png)
+
+```r
+library(libscanR)
+d <- ls_simulate_scans()
+ls_plot_scan_spectra(d, "level")
+m <- d$sample_info
+k <- m$included & m$series == "Run A"
+fit <- ls_fit_profile(d, m$sample_id[k & m$level == "Strong"],
+                      m$sample_id[k & m$level == "Blank"],
+                      c(412, 414), half_width = 10)
+ls_plot_profile(fit)
+test <- ls_score_profile(d[m$included & m$series == "Run B"], fit)
+ls_run_app(data = d)
+```
+
+![Two local reference profiles after subtracting a straight line in each window.](man/figures/scan-template.png)
+
+The check material has a nominal amplitude of 35 on the fitted scale.
+Pooling the visits hides the change in response across passes. The
+variation here is technical. A score gives no chemical identification.
+
+![Held-out net amplitudes decrease across three visits to the same material.](man/figures/scan-transfer.png)
+
+To regenerate all eight figures, run
+`source(system.file("scripts", "scan-gallery.R", package = "libscanR"))`
+and call `scan_gallery("figures")`. With Plotly, htmlwidgets and Pandoc available,
+`scan_gallery("figures", interactive = TRUE)` adds a rotatable surface.
+In Shiny, choose **Explore repeated scans** under **Import** and switch
+between the 412 and 414 nm windows under **Scans**.
 
 ## Quick start
 
@@ -116,16 +269,19 @@ fallback to fictional atomic values.
    Request at least two spectra so the CSV contains `element` and `sp_num`.
    Save the downloaded CSV and its actual query URL locally. Do not open/save it
    through a spreadsheet application before conversion.
-2. Use Python 3.9 or newer (standard library only). The
-   example date and query URL below must be replaced with your actual download
-   date and URL. `local-data/` is ignored by Git and source-package builds:
+2. Save your CSV as `local-data/nist-download.csv`. Replace the date and
+   URL with the actual retrieval date and NIST query URL. Git and source
+   package builds ignore `local-data/`.
 
-   ```sh
-   mkdir -p local-data
-   # Save your download as local-data/nist-download.csv first.
-   importer="$(Rscript -e 'cat(system.file("scripts", "import_nist.py", package = "libscanR"))')"
-   python3 "$importer" local-data/nist-download.csv local-data/atomic-lines.csv \
-     --retrieved-date YYYY-MM-DD --source-url 'PASTE_THE_ACTUAL_NIST_QUERY_URL'
+   ```r
+   library(libscanR)
+   receipt <- ls_import_nist(
+     input = "local-data/nist-download.csv",
+     output = "local-data/atomic-lines.csv",
+     retrieved_date = "YYYY-MM-DD",
+     source_url = "PASTE_THE_ACTUAL_NIST_QUERY_URL"
+   )
+   receipt$rows
    ```
 
    The importer preserves all supplied rows, prefers Ritz wavelengths, retains
@@ -188,6 +344,11 @@ Old results from the incomplete Saha-Boltzmann implementation must be recalculat
 
 ## Workflow vignettes
 
+- `vignette("scan-effects", package = "libscanR")`
+- `vignette("complex-heatmaps", package = "libscanR")`
+- `vignette("discover-then-probe", package = "libscanR")`
+- `vignette("scan-laboratory", package = "libscanR")`
+- `vignette("repeated-scans", package = "libscanR")`
 - `vignette("getting-started", package = "libscanR")`
 - `vignette("preprocessing-workflow", package = "libscanR")`
 - `vignette("calibration-quantification", package = "libscanR")`

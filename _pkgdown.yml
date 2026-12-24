@@ -16,6 +16,7 @@ navbar:
   components:
     github:
       icon: fa-github
+      aria-label: GitHub
       href: https://github.com/CTTIR/libscanR
 
 reference:
@@ -31,6 +32,12 @@ reference:
       - ls_read_sciaps
       - ls_read_aurora
       - ls_read_auto
+      - ls_read_esawin
+      - ls_read_scans
+      - ls_tidy_spectra
+      - ls_scan_bands
+      - ls_scan_qc
+      - ls_fit_profile
       - ls_write_csv
       - ls_export_spectra
 
@@ -52,11 +59,26 @@ reference:
       - ls_average_shots
       - ls_gate_optimize
 
+  - title: "Full spectra and candidate elements"
+    contents:
+      - ls_discover
+      - ls_plot_discovery
+      - ls_embed
+      - ls_plot_embedding
+      - ls_plot_shepard
+      - ls_plot_scan_pair
+      - ls_scan_effects
+      - ls_plot_effects
+      - ls_heatmap_data
+      - ls_plot_heatmap
+      - ls_probe_elements
+
   - title: "Peak Analysis"
     contents:
       - ls_find_peaks
       - ls_identify_peaks
       - ls_peak_area
+      - ls_import_nist
       - ls_element_db
 
   - title: "Calibration & Quantification"
@@ -108,6 +130,7 @@ reference:
 
   - title: "Example Data"
     contents:
+      - ls_simulate_scans
       - ls_simulate_spectrum
       - ls_example_data
       - ls_demo_peaks
@@ -135,6 +158,11 @@ articles:
   - title: "Workflows"
     contents:
       - getting-started
+      - discover-then-probe
+      - complex-heatmaps
+      - scan-effects
+      - scan-laboratory
+      - repeated-scans
       - preprocessing-workflow
       - calibration-quantification
       - tissue-classification

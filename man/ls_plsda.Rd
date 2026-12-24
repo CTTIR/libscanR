@@ -4,7 +4,13 @@
 \alias{ls_plsda}
 \title{PLS-DA Classification}
 \usage{
-ls_plsda(dataset, grouping, n_components = 5, validation = "CV")
+ls_plsda(
+  dataset,
+  grouping,
+  n_components = 5,
+  validation = "CV",
+  validation_blocks = NULL
+)
 }
 \arguments{
 \item{dataset}{A \code{\link[=ls_dataset]{ls_dataset()}} object.}
@@ -17,15 +23,24 @@ ls_plsda(dataset, grouping, n_components = 5, validation = "CV")
 Default \code{"CV"}. Accuracy and predictions use held-out predictions for
 CV/LOO and fitted predictions only for \code{"none"}. Components are capped at
 the centred feature rank and training-sample bound of every fold.
-Every training fold must retain at least two classes. These sample-level
-folds do not establish patient/site-level generalisation.}
+Every training fold must contain all classes.}
+
+\item{validation_blocks}{Optional name of a column in \code{sample_info} for
+\code{validation = "CV"}. Leave one entire block out per fold, for example
+all repeated measurements from a specimen. Each block needs a distinct
+identifier across the dataset. With \code{NULL} the default uses sample-level
+folds, which may separate measurements from the same specimen. Accuracy
+weights each prediction equally. Unequal block sizes therefore give
+larger blocks more influence. Use independent data to assess generalisation.}
 }
 \value{
 An S3 object of class \code{libs_plsda} with elements \code{model},
 \code{predictions} (tibble with predicted/observed class), \code{confusion_matrix},
 \code{accuracy}, \code{class_labels}, \code{n_components}, \code{sample_info},
 \code{feature_contract}, and \code{evaluation_basis} (\code{"cross_validation"},
-\code{"leave_one_out"}, or \code{"training"}).
+\code{"leave_one_block_out"}, \code{"leave_one_out"}, or \code{"training"}). The fitted
+object retains the \code{validation_blocks} column name if supplied. For CV,
+\code{model$validation$segments} records the row indices held out per fold.
 }
 \description{
 Partial Least Squares Discriminant Analysis for class prediction.

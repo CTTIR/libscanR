@@ -104,8 +104,7 @@ mod_export_server <- function(id, rv) {
           )
           })
           df <- do.call(rbind, rows)
-          data <- rv$processed_data %||% rv$raw_data
-          origin <- .ls_app_teaching_origin(data)
+          origin <- .ls_app_teaching_origin(.ls_app_dataset(rv))
           if (!is.null(origin)) df$data_origin <- rep(origin, nrow(df))
           utils::write.csv(df, file, row.names = FALSE)
         })

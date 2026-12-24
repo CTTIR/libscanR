@@ -19,7 +19,10 @@ should contain \code{gate_delay_us}.}
 \value{
 A \code{\link[tibble:tibble]{tibble::tibble()}} with columns \code{gate_delay_us}, \code{snr}, \code{sbr},
 \code{peak_intensity}, with attribute \code{"recommended"} giving the row index
-of the highest SNR.
+of the highest SNR. Unmeasured targets have missing results and are
+excluded from ranking. If no target is covered the index is \code{NA_integer_}.
+Only channels in the target segment contribute to signal and background.
+A step greater than five median channel spacings separates segments.
 }
 \description{
 Analyses SNR and signal-to-background ratios across spectra acquired at

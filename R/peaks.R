@@ -4,7 +4,12 @@
 #' Find Emission Peaks
 #'
 #' Detects peaks in a LIBS spectrum using local maxima detection with
-#' prominence and signal-to-noise filtering.
+#' prominence and signal-to-noise filtering. Wavelength steps greater than
+#' five median channel spacings separate segments. Boundary channels cannot
+#' be peaks. Prominence, width and local area stay within a segment, and
+#' noise estimation excludes differences across breaks. The local area
+#' uses 1.5 times the width at half prominence and includes at least the
+#' immediate neighbours. This avoids returning zero for a one-channel peak.
 #'
 #' The signal-to-noise ratio is the height of a local maximum above the median
 #' intensity of the whole spectrum, divided by a robust noise estimate: the
@@ -46,17 +51,18 @@ ls_find_peaks <- function(x, snr_threshold = 3, min_prominence = 0.01,
   y <- .mean_intensity(x)
   n <- length(y)
 
-  noise <- .estimate_noise(y)
+  segment <- .axis_segment(wl)
+  ends <- c(which(diff(segment) != 0L), n)
+  starts <- c(1L, ends[-length(ends)] + 1L)
+  noise <- .estimate_noise(y, segment)
   if (is.na(noise) || noise == 0) noise <- 1
   ymax <- max(y, na.rm = TRUE)
   prom_thresh <- min_prominence * ymax
 
   # Local maxima: strictly greater than neighbors
-  is_peak <- rep(FALSE, n)
-  for (i in if (n >= 3L) seq.int(2L, n - 1L) else integer()) {
-    if (y[i] > y[i - 1] && y[i] > y[i + 1]) is_peak[i] <- TRUE
-  }
-  idx <- which(is_peak)
+  i <- if (n >= 3L) seq.int(2L, n - 1L) else integer()
+  idx <- i[y[i] > y[i - 1L] & y[i] > y[i + 1L] &
+             segment[i - 1L] == segment[i + 1L]]
   if (length(idx) == 0) {
     return(tibble::tibble(wavelength_nm = numeric(0),
                           intensity = numeric(0),
@@ -66,7 +72,9 @@ ls_find_peaks <- function(x, snr_threshold = 3, min_prominence = 0.01,
                           area = numeric(0)))
   }
 
-  prominences <- vapply(idx, function(i) .peak_prominence(y, i), numeric(1))
+  prominences <- vapply(idx, function(i) {
+    .peak_prominence(y, i, starts[segment[i]], ends[segment[i]])
+  }, numeric(1))
   snrs <- (y[idx] - stats::median(y)) / noise
   keep <- prominences >= prom_thresh & snrs >= snr_threshold
   idx <- idx[keep]
@@ -95,11 +103,13 @@ ls_find_peaks <- function(x, snr_threshold = 3, min_prominence = 0.01,
   prominences <- prominences[keep2]
   snrs <- snrs[keep2]
 
-  fwhms <- vapply(idx, function(i) .peak_fwhm(wl, y, i), numeric(1))
+  fwhms <- vapply(seq_along(idx), function(k) {
+    .peak_fwhm(wl, y, idx[k], prominences[k])
+  }, numeric(1))
   areas <- vapply(seq_along(idx), function(k) {
     i <- idx[k]
     width <- if (is.na(fwhms[k]) || fwhms[k] == 0) min_distance_nm else fwhms[k] * 1.5
-    .peak_area_local(wl, y, wl[i], width)
+    .peak_area_local(wl, y, i, width, starts[segment[i]], ends[segment[i]])
   }, numeric(1))
 
   out <- tibble::tibble(
@@ -219,7 +229,11 @@ ls_identify_peaks <- function(peaks, elements = NULL, tolerance_nm = 0.2,
 #' @param center_nm Numeric. Peak centre wavelength (nm).
 #' @param window_nm Numeric. Integration window width. Default 1.
 #'   To support coarsely sampled input, the effective window is at least five
-#'   median channel spacings, with up to five nearest channels used at edges.
+#'   median channel spacings. The window must contain at least three measured
+#'   channels bracketing the centre, all within a single segment. A step
+#'   greater than five median channel spacings separates segments. Previous
+#'   versions could borrow unrelated channels or integrate over gaps.
+#'   Examine irregularly sampled axes before integration.
 #'   This does not resolve overlapping lines; inspect instrument resolution
 #'   and the integration region before interpreting an area as an element.
 #' @param method Character. `"trapezoidal"` or `"gaussian_fit"`.
@@ -242,19 +256,10 @@ ls_peak_area <- function(x, center_nm, window_nm = 1,
   method <- match.arg(method, c("trapezoidal", "gaussian_fit"))
   y <- .mean_intensity(x)
   wl <- x$wavelength
-  channel_spacing <- if (length(wl) > 1) stats::median(diff(wl)) else 1
-  # Ensure the window covers at least 5 channels
-  effective_window <- max(window_nm, 5 * channel_spacing)
-  lo <- center_nm - effective_window / 2
-  hi <- center_nm + effective_window / 2
-  idx <- which(wl >= lo & wl <= hi)
-  if (length(idx) < 3) {
-    # Fall back: use the closest 5 channels
-    closest <- which.min(abs(wl - center_nm))
-    half <- 2
-    idx <- seq(max(1, closest - half), min(length(wl), closest + half))
+  idx <- .peak_channels(wl, center_nm, window_nm)
+  if (!length(idx)) {
+    cli::cli_abort("Peak integration needs three or more channels bracketing the centre without a wavelength gap.")
   }
-  if (length(idx) < 3) return(0)
   wl_seg <- wl[idx]
   y_seg <- y[idx]
   bl <- stats::approx(x = c(wl_seg[1], wl_seg[length(wl_seg)]),
@@ -298,20 +303,19 @@ ls_peak_area <- function(x, center_nm, window_nm = 1,
 
 #' @keywords internal
 #' @noRd
-.peak_prominence <- function(y, i) {
-  n <- length(y)
+.peak_prominence <- function(y, i, first = 1L, last = length(y)) {
   h <- y[i]
   # Walk left until we cross a higher value or hit boundary
   left_min <- h
   j <- i - 1
-  while (j >= 1) {
+  while (j >= first) {
     if (y[j] > h) break
     if (y[j] < left_min) left_min <- y[j]
     j <- j - 1
   }
   right_min <- h
   j <- i + 1
-  while (j <= n) {
+  while (j <= last) {
     if (y[j] > h) break
     if (y[j] < right_min) right_min <- y[j]
     j <- j + 1
@@ -321,11 +325,11 @@ ls_peak_area <- function(x, center_nm, window_nm = 1,
 
 #' @keywords internal
 #' @noRd
-.peak_fwhm <- function(wl, y, i) {
+.peak_fwhm <- function(wl, y, i, prominence = .peak_prominence(y, i)) {
   n <- length(y)
   if (i <= 1L || i >= n) return(NA_real_)
   # Width at half prominence is invariant to a constant continuum offset.
-  half <- y[i] - .peak_prominence(y, i) / 2
+  half <- y[i] - prominence / 2
   # Find left crossing
   left_x <- NA_real_
   for (j in (i - 1):1) {
@@ -356,11 +360,10 @@ ls_peak_area <- function(x, center_nm, window_nm = 1,
 
 #' @keywords internal
 #' @noRd
-.peak_area_local <- function(wl, y, center, width) {
-  lo <- center - width / 2
-  hi <- center + width / 2
-  idx <- which(wl >= lo & wl <= hi)
-  if (length(idx) < 3) return(0)
+.peak_area_local <- function(wl, y, i, width, first, last) {
+  lo <- min(wl[i - 1L], wl[i] - width / 2)
+  hi <- max(wl[i + 1L], wl[i] + width / 2)
+  idx <- which(wl >= max(wl[first], lo) & wl <= min(wl[last], hi))
   wl_seg <- wl[idx]
   y_seg <- y[idx]
   bl <- stats::approx(x = c(wl_seg[1], wl_seg[length(wl_seg)]),

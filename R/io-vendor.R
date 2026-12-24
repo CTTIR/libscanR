@@ -3,6 +3,8 @@
 #' Parses output files from SciAps handheld LIBS analysers (Z-series).
 #' The SciAps export format typically includes metadata lines preceded by
 #' `#` or a keyword header, followed by a wavelength/intensity table.
+#' Gate delay and integration values in ns, us, ms or s are converted
+#' to microseconds. Values with no unit are assumed to be microseconds.
 #'
 #' @param path Character. Path to SciAps export file.
 #' @param verbose Logical. Emit messages. Default `TRUE`.
@@ -28,7 +30,7 @@
 ls_read_sciaps <- function(path, verbose = TRUE) {
   .check_input_file(path)
   .check_flag(verbose, "verbose")
-  lines <- readLines(path, warn = FALSE)
+  lines <- .read_text_export(path)
   data_start <- .detect_data_start(lines)
 
   header <- lines[seq_len(max(0, data_start - 1))]
@@ -79,7 +81,7 @@ ls_read_sciaps <- function(path, verbose = TRUE) {
 ls_read_aurora <- function(path, verbose = TRUE) {
   .check_input_file(path)
   .check_flag(verbose, "verbose")
-  lines <- readLines(path, warn = FALSE)
+  lines <- .read_text_export(path)
   data_start <- .detect_data_start(lines)
 
   header <- lines[seq_len(max(0, data_start - 1))]
@@ -109,7 +111,7 @@ ls_read_aurora <- function(path, verbose = TRUE) {
 
 #' Auto-Detect and Read LIBS Data
 #'
-#' Attempts to identify the file format (generic CSV, SciAps, Applied Spectra)
+#' Attempts to identify the file format (generic CSV, ESAWIN ASCII, SciAps, Applied Spectra)
 #' and dispatches to the correct reader. When `path` is a directory, delegates
 #' to [ls_read_dir()].
 #'
@@ -127,13 +129,27 @@ ls_read_aurora <- function(path, verbose = TRUE) {
 #' unlink(tmp)
 #' @export
 ls_read_auto <- function(path, verbose = TRUE) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+    cli::cli_abort("Provide a single file or directory path.")
+  }
+  .check_flag(verbose, "verbose")
   if (dir.exists(path)) {
     return(ls_read_dir(path, verbose = verbose))
   }
   if (!file.exists(path)) {
     cli::cli_abort("Path not found: {.path {path}}")
   }
+  if (tolower(tools::file_ext(path)) == "spa") {
+    return(ls_read_esawin(path, verbose = verbose))
+  }
   head_lines <- readLines(path, n = 20, warn = FALSE)
+  if (any(startsWith(head_lines, "# libscanR-json-v1: "))) {
+    return(ls_read_spectrum(path, verbose = verbose))
+  }
+  if (length(head_lines) && grepl("^Wavelength[[:blank:]]+[0-9]+(-[0-9]+)+[[:space:]]*$",
+                                  head_lines[1], useBytes = TRUE)) {
+    return(ls_read_esawin(path, verbose = verbose))
+  }
   header_text <- paste(head_lines, collapse = " ")
 
   if (grepl("SciAps|Z-[0-9]{3}", header_text, ignore.case = TRUE)) {
@@ -161,7 +177,7 @@ ls_read_auto <- function(path, verbose = TRUE) {
     line <- trimws(lines[i])
     if (!nzchar(line)) next
     if (substr(line, 1, 1) == "#") next
-    first <- substr(line, 1, 1)
+    first <- substr(sub('^"[[:space:]]*', "", line), 1, 1)
     if (first %in% c("0","1","2","3","4","5","6","7","8","9","+","-",".")) {
       return(i)
     }
@@ -178,16 +194,31 @@ ls_read_auto <- function(path, verbose = TRUE) {
     if (grepl("Serial", h, ignore.case = TRUE)) {
       meta$serial_number <- trimws(sub(".*?:\\s*", "", h))
     } else if (grepl("Gate Delay", h, ignore.case = TRUE)) {
-      m <- regmatches(h, regexpr("[0-9.]+", h))
-      if (length(m) > 0) meta$gate_delay_us <- as.numeric(m)
+      meta$gate_delay_us <- .sciaps_time_us(h)
     } else if (grepl("Integration", h, ignore.case = TRUE)) {
-      m <- regmatches(h, regexpr("[0-9.]+", h))
-      if (length(m) > 0) meta$integration_time_us <- as.numeric(m)
+      meta$integration_time_us <- .sciaps_time_us(h)
     } else if (grepl("Model", h, ignore.case = TRUE)) {
       meta$instrument_model <- trimws(sub(".*?:\\s*", "", h))
     }
   }
   meta
+}
+
+.sciaps_time_us <- function(header) {
+  value <- sub(".*(gate delay|integration( time)?)", "", tolower(header))
+  value <- gsub("[\u00b5\u03bc]", "u", value)
+  number <- "[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)(e[+-]?[0-9]+)?"
+  match <- regexpr(number, value)
+  if (match < 0L) return(NULL)
+  magnitude <- as.numeric(regmatches(value, match))
+  unit <- gsub("[][():=[:blank:]]", "", sub(number, "", value))
+  if (!nzchar(unit)) unit <- "us"
+  scale <- c(ns = 1e-3, us = 1, ms = 1e3, s = 1e6)
+  if (!unit %in% names(scale) || !is.finite(magnitude * scale[[unit]])) {
+    cli::cli_warn("Omitting a SciAps timing field with invalid units or magnitude.")
+    return(NULL)
+  }
+  magnitude * scale[[unit]]
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a

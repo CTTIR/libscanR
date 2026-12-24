@@ -35,7 +35,8 @@ Default \code{FALSE}.}
 A ggplot2 object.
 }
 \description{
-Generic spectrum plotter. Returns a ggplot2 object.
+The line breaks where adjacent wavelengths differ by more than five
+median channel spacings. This heuristic may miss short gaps.
 }
 \examples{
 spec <- ls_simulate_spectrum(line_data = ls_demo_peaks(), seed = 1)

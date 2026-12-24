@@ -15,7 +15,7 @@ ls_read_auto(path, verbose = TRUE)
 A \code{libs_spectrum} or \code{libs_dataset} object.
 }
 \description{
-Attempts to identify the file format (generic CSV, SciAps, Applied Spectra)
+Attempts to identify the file format (generic CSV, ESAWIN ASCII, SciAps, Applied Spectra)
 and dispatches to the correct reader. When \code{path} is a directory, delegates
 to \code{\link[=ls_read_dir]{ls_read_dir()}}.
 }

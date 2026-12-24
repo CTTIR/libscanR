@@ -47,8 +47,8 @@ The table must contain \code{element}, \code{ionization}, \code{wavelength_nm}, 
 Missing transition rates remain missing. Optional \code{ei_ev}, \code{ek_ev} and
 \code{persistent} columns default to missing energies and \code{FALSE}; no persistent
 line designation is inferred. Other columns and provenance are retained.
-The installed package provides \code{scripts/import_nist.py} for converting a
-separately downloaded NIST ASD CSV; see the README for exact settings.
+Use \code{\link[=ls_import_nist]{ls_import_nist()}} to convert a separately downloaded NIST ASD CSV.
+See the README for the required export settings.
 }
 \examples{
 # After downloading and importing a reference as described in the README:

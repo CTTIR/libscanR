@@ -19,12 +19,10 @@
     list(tissue = NA_character_, score = NA_real_, scores = NULL,
          areas = areas, status = status)
   }
-  effective_window <- max(1, 5 * stats::median(diff(s$wavelength)))
   covered <- vapply(lines, function(wl) {
-    sum(s$wavelength >= wl - effective_window / 2 &
-          s$wavelength <= wl + effective_window / 2) >= 3L
+    length(.peak_channels(s$wavelength, wl, 1)) > 0L
   }, logical(1))
-  if (any(lines < min(s$wavelength) | lines > max(s$wavelength)) || !all(covered)) {
+  if (!all(covered)) {
     return(unavailable("incomplete_coverage"))
   }
   areas <- vapply(lines, function(wl) ls_peak_area(s, wl, 1), numeric(1))

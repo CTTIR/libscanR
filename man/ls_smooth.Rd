@@ -22,6 +22,9 @@ Same class as input with smoothed intensities.
 Applies spectral smoothing. Methods: \code{"savgol"} (Savitzky-Golay, needs
 the \code{signal} package when available, otherwise uses local polynomial least
 squares with an intercept), \code{"moving_avg"}, \code{"gaussian"}, \code{"median"}.
+Windows are applied separately to each segment bounded by steps larger
+than five median channel spacings. Each segment must be at least as long
+as the window. Savitzky-Golay requires uniform spacing within segments.
 }
 \examples{
 spec <- ls_simulate_spectrum(line_data = ls_demo_peaks(), seed = 1)

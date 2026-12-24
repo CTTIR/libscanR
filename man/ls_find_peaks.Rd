@@ -29,7 +29,12 @@ A \code{\link[tibble:tibble]{tibble::tibble()}} with columns \code{wavelength_nm
 }
 \description{
 Detects peaks in a LIBS spectrum using local maxima detection with
-prominence and signal-to-noise filtering.
+prominence and signal-to-noise filtering. Wavelength steps greater than
+five median channel spacings separate segments. Boundary channels cannot
+be peaks. Prominence, width and local area stay within a segment, and
+noise estimation excludes differences across breaks. The local area
+uses 1.5 times the width at half prominence and includes at least the
+immediate neighbours. This avoids returning zero for a one-channel peak.
 }
 \details{
 The signal-to-noise ratio is the height of a local maximum above the median

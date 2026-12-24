@@ -12,8 +12,8 @@
 #' Missing transition rates remain missing. Optional `ei_ev`, `ek_ev` and
 #' `persistent` columns default to missing energies and `FALSE`; no persistent
 #' line designation is inferred. Other columns and provenance are retained.
-#' The installed package provides `scripts/import_nist.py` for converting a
-#' separately downloaded NIST ASD CSV; see the README for exact settings.
+#' Use [ls_import_nist()] to convert a separately downloaded NIST ASD CSV.
+#' See the README for the required export settings.
 #'
 #' @param elements Character vector of element symbols, or `NULL` for all.
 #' @param range_nm Two ordered finite wavelength limits, or `NULL` for all.
@@ -50,8 +50,16 @@ ls_element_db <- function(elements = NULL, range_nm = c(190, 900),
   path <- .element_db_path(path)
   extension <- tolower(tools::file_ext(path))
   db <- switch(extension,
-    csv = utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE,
-                         na.strings = c("", "NA")),
+    csv = {
+      # Preserve fluorine ("F") and zero-padded bibliographic identifiers.
+      fields <- names(utils::read.csv(path, nrows = 0L, check.names = FALSE))
+      text <- c("element", "wavelength_medium", "source", "wavelength_kind",
+                "transition_reference", "line_reference", "accuracy_code", "transition_type")
+      classes <- rep(NA_character_, length(fields))
+      classes[fields %in% text] <- "character"
+      utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE,
+                      colClasses = classes, na.strings = c("", "NA"))
+    },
     rds = readRDS(path),
     cli::cli_abort("Atomic reference {.path {path}} must be a CSV or RDS file."))
   db <- .validate_element_db(db)

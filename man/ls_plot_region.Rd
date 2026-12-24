@@ -26,6 +26,8 @@ Zooms into a specified wavelength range and annotates peaks when a user
 reference is configured. With default \code{elements = NULL} and no reference,
 the spectrum remains visible and a subtitle reports unavailable annotations.
 Explicitly requesting element labels requires a configured reference.
+Line breaks use the median spacing of the cropped axis, as in
+\code{\link[=ls_plot_spectrum]{ls_plot_spectrum()}}.
 }
 \examples{
 spec <- ls_simulate_spectrum(line_data = ls_demo_peaks(), seed = 1)

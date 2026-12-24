@@ -19,7 +19,11 @@ ls_baseline(
 \item{x}{A \code{\link[=ls_spectrum]{ls_spectrum()}} or \code{\link[=ls_dataset]{ls_dataset()}} object.}
 
 \item{method}{Character. One of \code{"snip"}, \code{"als"}, \code{"rolling_ball"},
-\code{"linear"}, \code{"polynomial"}. Default \code{"snip"}.}
+\code{"linear"}, \code{"polynomial"}, \code{"median"} or \code{"asls"}. Default \code{"snip"}.
+The legacy \code{"als"} uses equally spaced channel indices. For \code{"asls"}
+differences are divided by the recorded wavelength steps, scaled
+to a median step of one per segment. The running median uses a
+symmetric window with reflected endpoints.}
 
 \item{iterations}{Integer. Iterations for iterative methods (SNIP, ALS).
 Default 100.}
@@ -30,13 +34,13 @@ Default 100.}
 
 \item{p}{Numeric. Asymmetry parameter for ALS (0 < p < 1). Default 0.01.}
 
-\item{radius}{Integer. Rolling-ball radius in channels. Default 50.}
+\item{radius}{Integer. Rolling-ball or running median radius in channels. Default 50.}
 
 \item{...}{Reserved for future use.}
 }
 \value{
-Same class as input with baseline-corrected intensities; the
-estimated baseline is stored in the \code{baseline} element for inspection.
+Same class as input with baseline-corrected intensities.
+\code{baseline} stores the mean estimated baseline across shots.
 }
 \description{
 Removes continuum/baseline drift from LIBS spectra. Supported methods:
@@ -45,6 +49,17 @@ Morhac/Ryan), \code{"als"} (Asymmetric Least Squares smoothing, Eilers &
 Boelens), \code{"rolling_ball"} (morphological), \code{"linear"} (two-endpoint
 interpolation), or \code{"polynomial"} (low-order polynomial fit of
 baseline-only regions).
+}
+\details{
+Steps greater than five times the median channel spacing start a new
+segment. Baselines are estimated independently in each segment. This
+heuristic cannot detect every missing channel. Inspect the axis first.
+SNIP shifts a segment with negative intensities to a minimum of zero
+and reverses the shift after clipping. Earlier versions reflected negative
+values using their absolute magnitudes. The linear baseline joins median
+wavelength and intensity pairs in symmetric endpoint windows of 2 percent
+(at least one channel). The polynomial fit centres and scales wavelengths.
+Refit models after reprocessing.
 }
 \examples{
 spec <- ls_simulate_spectrum(line_data = ls_demo_peaks(), seed = 1)

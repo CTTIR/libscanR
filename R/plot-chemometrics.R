@@ -99,11 +99,13 @@ ls_plot_loadings <- function(pca, pc = 1, n_top = 10) {
   loadings <- pca$loadings[, pc]
   df <- data.frame(
     wavelength_nm = pca$wavelength,
+    segment = .axis_segment(pca$wavelength),
     loading = loadings
   )
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$wavelength_nm,
                                         y = .data$loading)) +
-    ggplot2::geom_line(colour = "#2E86AB", linewidth = 0.4) +
+    ggplot2::geom_line(ggplot2::aes(group = .data$segment),
+                       colour = "#2E86AB", linewidth = 0.4) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed",
                         colour = "grey30") +
     ggplot2::labs(x = "Wavelength (nm)", y = paste0("PC", pc, " loading"),
@@ -233,9 +235,10 @@ ls_plot_plsda <- function(plsda, type = "scores") {
   wl <- plsda[["feature_contract"]][["wavelength"]]
   known_axis <- is.numeric(wl) && length(wl) == length(vip)
   df <- data.frame(wavelength_idx = if (known_axis) wl else seq_along(vip), vip = vip)
+  df$segment <- .axis_segment(df$wavelength_idx)
   ggplot2::ggplot(df, ggplot2::aes(x = .data$wavelength_idx,
                                    y = .data$vip)) +
-    ggplot2::geom_line(colour = "#2E86AB") +
+    ggplot2::geom_line(ggplot2::aes(group = .data$segment), colour = "#2E86AB") +
     ggplot2::geom_hline(yintercept = 1, linetype = "dashed",
                         colour = "red") +
     ggplot2::labs(x = if (known_axis) "Wavelength (nm)" else "Wavelength channel", y = "VIP score",
@@ -282,5 +285,6 @@ ls_plot_plsda <- function(plsda, type = "scores") {
 .evaluation_label <- function(basis) {
   switch(if (is.null(basis)) "unknown" else basis,
          cross_validation = "Cross-validated", leave_one_out = "Leave-one-out",
+         leave_one_block_out = "Leave-one-block-out",
          training = "Training", out_of_bag = "Out-of-bag", "Unspecified evaluation")
 }

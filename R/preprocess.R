@@ -10,19 +10,33 @@
 #' interpolation), or `"polynomial"` (low-order polynomial fit of
 #' baseline-only regions).
 #'
+#' Steps greater than five times the median channel spacing start a new
+#' segment. Baselines are estimated independently in each segment. This
+#' heuristic cannot detect every missing channel. Inspect the axis first.
+#' SNIP shifts a segment with negative intensities to a minimum of zero
+#' and reverses the shift after clipping. Earlier versions reflected negative
+#' values using their absolute magnitudes. The linear baseline joins median
+#' wavelength and intensity pairs in symmetric endpoint windows of 2 percent
+#' (at least one channel). The polynomial fit centres and scales wavelengths.
+#' Refit models after reprocessing.
+#'
 #' @param x A [ls_spectrum()] or [ls_dataset()] object.
 #' @param method Character. One of `"snip"`, `"als"`, `"rolling_ball"`,
-#'   `"linear"`, `"polynomial"`. Default `"snip"`.
+#'   `"linear"`, `"polynomial"`, `"median"` or `"asls"`. Default `"snip"`.
+#'   The legacy `"als"` uses equally spaced channel indices. For `"asls"`
+#'   differences are divided by the recorded wavelength steps, scaled
+#'   to a median step of one per segment. The running median uses a
+#'   symmetric window with reflected endpoints.
 #' @param iterations Integer. Iterations for iterative methods (SNIP, ALS).
 #'   Default 100.
 #' @param order Integer. Polynomial order for `"polynomial"`. Default 3.
 #' @param lambda Numeric. Smoothness parameter for ALS. Default `1e5`.
 #' @param p Numeric. Asymmetry parameter for ALS (0 < p < 1). Default 0.01.
-#' @param radius Integer. Rolling-ball radius in channels. Default 50.
+#' @param radius Integer. Rolling-ball or running median radius in channels. Default 50.
 #' @param ... Reserved for future use.
 #'
-#' @return Same class as input with baseline-corrected intensities; the
-#'   estimated baseline is stored in the `baseline` element for inspection.
+#' @return Same class as input with baseline-corrected intensities.
+#'   `baseline` stores the mean estimated baseline across shots.
 #'
 #' @examples
 #' spec <- ls_simulate_spectrum(line_data = ls_demo_peaks(), seed = 1)
@@ -34,7 +48,7 @@ ls_baseline <- function(x, method = "snip", iterations = 100,
                         order = 3, lambda = 1e5, p = 0.01,
                         radius = 50, ...) {
   method <- match.arg(method, c("snip", "als", "rolling_ball",
-                                "linear", "polynomial"))
+                                "linear", "polynomial", "median", "asls"))
   if (inherits(x, "libs_dataset")) {
     .validate_dataset(x)
     new_spectra <- lapply(x$spectra, ls_baseline, method = method,
@@ -51,16 +65,22 @@ ls_baseline <- function(x, method = "snip", iterations = 100,
   .check_number(radius, "radius", min = 1, integer = TRUE)
   new_int <- x$intensity
   baselines <- matrix(0, nrow = nrow(new_int), ncol = ncol(new_int))
+  blocks <- .axis_blocks(x$wavelength)
   for (i in seq_len(nrow(new_int))) {
-    y <- new_int[i, ]
-    bg <- switch(method,
-                 snip = .baseline_snip(y, iterations),
-                 als = .baseline_als(y, lambda, p, iterations),
-                 rolling_ball = .baseline_rolling(y, radius),
-                 linear = .baseline_linear(y, x$wavelength),
-                 polynomial = .baseline_poly(x$wavelength, y, order))
-    new_int[i, ] <- y - bg
-    baselines[i, ] <- bg
+    for (idx in blocks) {
+      y <- new_int[i, idx]
+      bg <- switch(method,
+                   snip = .baseline_snip(y, iterations),
+                   als = .baseline_als(y, lambda, p, iterations),
+                   asls = .baseline_als(y, lambda, p, iterations,
+                                        .curvature(x$wavelength[idx], lambda)),
+                   median = .running_background(y, radius),
+                   rolling_ball = .baseline_rolling(y, radius),
+                   linear = .baseline_linear(y, x$wavelength[idx]),
+                   polynomial = .baseline_poly(x$wavelength[idx], y, order))
+      new_int[i, idx] <- y - bg
+      baselines[i, idx] <- bg
+    }
   }
   baseline_vec <- colMeans(baselines)
   ls_spectrum(
@@ -68,7 +88,7 @@ ls_baseline <- function(x, method = "snip", iterations = 100,
     intensity = new_int,
     metadata = .record_processing(x$metadata, "baseline", list(
       method = method, iterations = iterations, order = order,
-      lambda = lambda, p = p, radius = radius)),
+      lambda = lambda, p = p, radius = radius, algorithm = "segmented-v2")),
     baseline = baseline_vec
   )
 }
@@ -79,8 +99,12 @@ ls_baseline <- function(x, method = "snip", iterations = 100,
 #' * `"total"` — divide each shot by total intensity
 #' * `"max"` — divide by per-shot maximum
 #' * `"snv"` — Standard Normal Variate: `(x - mean) / sd`
-#' * `"internal_std"` — divide by intensity at a reference line
-#' * `"area"` — divide by integrated (trapezoidal) area
+#' * `"internal_std"` — divide by the maximum in a reference window within
+#'   one wavelength segment. A reference centre outside the axis or in a gap
+#'   is an error.
+#' * `"area"` — divide by the absolute value of the total signed trapezoidal
+#'   area. Steps greater than five times the median channel spacing contribute
+#'   no area. Earlier versions included trapezoids over such gaps.
 #'
 #' @param x A [ls_spectrum()] or [ls_dataset()] object.
 #' @param method Character. Normalisation method. Default `"total"`.
@@ -88,8 +112,9 @@ ls_baseline <- function(x, method = "snip", iterations = 100,
 #' @param ref_window Numeric. Window width (nm) around `ref_wavelength`.
 #'   Default 1.
 #'
-#' @return Same class as input with normalised intensities. A zero or non-finite
-#'   divisor is an error; a constant SNV shot becomes zero. Previous removed
+#' @return Same class as input with normalised intensities. Divisors must be
+#'   positive and finite to prevent sign inversion. A constant SNV shot becomes
+#'   zero. Previous removed
 #'   baselines are retained in `metadata$baseline_history` and cleared from
 #'   `baseline`, because per-shot scaling changes their units.
 #'
@@ -119,24 +144,29 @@ ls_normalize <- function(x, method = "total", ref_wavelength = NULL,
   if (method == "internal_std") {
     .check_number(ref_wavelength, "ref_wavelength", min = .Machine$double.eps)
     .check_number(ref_window, "ref_window", min = .Machine$double.eps)
+    idx <- which(x$wavelength >= ref_wavelength - ref_window / 2 &
+                   x$wavelength <= ref_wavelength + ref_window / 2)
+    if (!length(idx)) {
+      cli::cli_abort("No channels within the reference window at {.val {ref_wavelength}} nm.")
+    }
+    segment <- .axis_segment(x$wavelength)
+    target <- .target_segment(x$wavelength, ref_wavelength, segment)
+    if (is.na(target) || any(segment[idx] != target)) {
+      cli::cli_abort("Reference centre and window channels must lie within one measured wavelength segment.")
+    }
   }
   new_int <- x$intensity
+  if (method == "area") blocks <- .axis_blocks(x$wavelength)
   for (i in seq_len(nrow(new_int))) {
     y <- new_int[i, ]
     denom <- switch(method,
                     total = sum(y, na.rm = TRUE),
                     max = max(y, na.rm = TRUE),
                     snv = NA,
-                    internal_std = {
-                      lo <- ref_wavelength - ref_window / 2
-                      hi <- ref_wavelength + ref_window / 2
-                      idx <- which(x$wavelength >= lo & x$wavelength <= hi)
-                      if (length(idx) == 0) {
-                        cli::cli_abort("No channels within {.val {ref_window}} nm of {.val {ref_wavelength}}.")
-                      }
-                      max(y[idx], na.rm = TRUE)
-                    },
-                    area = abs(.trapz(x$wavelength, y)))
+                    internal_std = max(y[idx]),
+                    area = abs(sum(vapply(blocks, function(idx) {
+                      .trapz(x$wavelength[idx], y[idx])
+                    }, numeric(1)))))
     if (method == "snv") {
       m <- mean(y, na.rm = TRUE)
       s <- stats::sd(y, na.rm = TRUE)
@@ -146,12 +176,16 @@ ls_normalize <- function(x, method = "total", ref_wavelength = NULL,
       if (!is.finite(denom) || denom == 0) {
         cli::cli_abort("Cannot normalize shot {i}: the normalization denominator is zero or non-finite.")
       }
+      if (denom < 0) {
+        cli::cli_abort("Cannot normalize shot {i}: a negative denominator would reverse the intensity signs.")
+      }
       new_int[i, ] <- y / denom
     }
   }
 
-  meta <- .record_processing(x$metadata, "normalize", list(
-    method = method, ref_wavelength = ref_wavelength, ref_window = ref_window))
+  params <- list(method = method, ref_wavelength = ref_wavelength, ref_window = ref_window)
+  if (method == "area") params$algorithm <- "segmented-v2"
+  meta <- .record_processing(x$metadata, "normalize", params)
   if (!is.null(x[["baseline"]])) {
     meta$baseline_history <- c(.meta_get(meta, "baseline_history", list()),
                               list(list(stage = "before normalization", values = x[["baseline"]])))
@@ -169,6 +203,9 @@ ls_normalize <- function(x, method = "total", ref_wavelength = NULL,
 #' Applies spectral smoothing. Methods: `"savgol"` (Savitzky-Golay, needs
 #' the `signal` package when available, otherwise uses local polynomial least
 #' squares with an intercept), `"moving_avg"`, `"gaussian"`, `"median"`.
+#' Windows are applied separately to each segment bounded by steps larger
+#' than five median channel spacings. Each segment must be at least as long
+#' as the window. Savitzky-Golay requires uniform spacing within segments.
 #'
 #' @param x A [ls_spectrum()] or [ls_dataset()] object.
 #' @param method Character. Default `"savgol"`.
@@ -195,29 +232,39 @@ ls_smooth <- function(x, method = "savgol", window = 11, poly_order = 3) {
   .check_number(poly_order, "poly_order", min = 0, integer = TRUE)
   if (window %% 2 == 0) window <- window + 1  # ensure odd
   if (window > x$n_channels) cli::cli_abort("Smoothing window exceeds the number of channels.")
+  blocks <- .axis_blocks(x$wavelength)
+  if (any(lengths(blocks) < window)) {
+    cli::cli_abort("Smoothing window exceeds the channels in a contiguous wavelength segment.")
+  }
   if (method == "savgol") {
     if (poly_order >= window) cli::cli_abort("poly_order must be smaller than the smoothing window.")
-    spacing <- diff(x$wavelength)
-    if (max(abs(spacing / mean(spacing) - 1)) > 1e-7) {
-      cli::cli_abort("Savitzky-Golay smoothing requires an evenly spaced wavelength axis.")
+    for (idx in blocks) {
+      spacing <- diff(x$wavelength[idx])
+      if (any(abs(spacing / mean(spacing) - 1) > 1e-7)) {
+        cli::cli_abort("Savitzky-Golay smoothing requires an evenly spaced wavelength axis in each segment.")
+      }
     }
   }
 
   new_int <- x$intensity
   for (i in seq_len(nrow(new_int))) {
-    y <- new_int[i, ]
-    new_int[i, ] <- switch(method,
-                           savgol = .smooth_savgol(y, window, poly_order),
-                           moving_avg = .smooth_mavg(y, window),
-                           gaussian = .smooth_gauss(y, window),
-                           median = stats::runmed(y, k = window, endrule = "keep"))
+    if (window == 1L) next
+    for (idx in blocks) {
+      y <- new_int[i, idx]
+      new_int[i, idx] <- switch(method,
+        savgol = .smooth_savgol(y, window, poly_order),
+        moving_avg = .smooth_mavg(y, window),
+        gaussian = .smooth_gauss(y, window),
+        median = stats::runmed(y, k = window, endrule = "keep"))
+    }
   }
 
   ls_spectrum(
     wavelength = x$wavelength,
     intensity = new_int,
     metadata = .record_processing(x$metadata, "smooth", list(
-      method = method, window = window, poly_order = poly_order)),
+      method = method, window = window, poly_order = poly_order,
+      algorithm = "segmented-v2")),
     baseline = x[["baseline"]]
   )
 }
@@ -329,7 +376,10 @@ ls_average_shots <- function(x, method = "mean", trim = 0,
 #'
 #' @return A [tibble::tibble()] with columns `gate_delay_us`, `snr`, `sbr`,
 #'   `peak_intensity`, with attribute `"recommended"` giving the row index
-#'   of the highest SNR.
+#'   of the highest SNR. Unmeasured targets have missing results and are
+#'   excluded from ranking. If no target is covered the index is `NA_integer_`.
+#'   Only channels in the target segment contribute to signal and background.
+#'   A step greater than five median channel spacings separates segments.
 #'
 #' @examples
 #' specs <- lapply(c(0.5, 1, 2, 5, 10), function(g) {
@@ -343,25 +393,30 @@ ls_gate_optimize <- function(spectra, element, line_nm, window_nm = 1) {
   if (!is.list(spectra) || length(spectra) == 0) {
     cli::cli_abort("{.arg spectra} must be a non-empty list.")
   }
+  .check_number(line_nm, "line_nm", min = .Machine$double.eps)
+  .check_number(window_nm, "window_nm", min = .Machine$double.eps)
   gd <- vapply(spectra, function(s) {
+    .validate_spectrum(s)
     as.numeric(.meta_get(s$metadata, "gate_delay_us", NA_real_))
   }, numeric(1))
 
-  snr_vec <- numeric(length(spectra))
-  sbr_vec <- numeric(length(spectra))
-  peak_vec <- numeric(length(spectra))
+  snr_vec <- sbr_vec <- peak_vec <- rep(NA_real_, length(spectra))
   for (i in seq_along(spectra)) {
     s <- spectra[[i]]
     y <- .mean_intensity(s)
     lo <- line_nm - window_nm / 2
     hi <- line_nm + window_nm / 2
-    idx <- which(s$wavelength >= lo & s$wavelength <= hi)
-    if (length(idx) == 0) next
+    segment <- .axis_segment(s$wavelength)
+    target <- .target_segment(s$wavelength, line_nm, segment)
+    if (is.na(target)) next
+    idx <- which(s$wavelength >= lo & s$wavelength <= hi & segment == target)
+    if (!length(idx)) next
     peak <- max(y[idx], na.rm = TRUE)
     bg_idx <- c(which(s$wavelength >= lo - 2 * window_nm & s$wavelength < lo),
                 which(s$wavelength > hi & s$wavelength <= hi + 2 * window_nm))
-    bg <- if (length(bg_idx) > 0) stats::median(y[bg_idx], na.rm = TRUE) else 0
-    noise <- if (length(bg_idx) > 0) stats::mad(y[bg_idx], na.rm = TRUE) else .estimate_noise(y)
+    bg_idx <- bg_idx[segment[bg_idx] == target]
+    bg <- if (length(bg_idx)) stats::median(y[bg_idx]) else 0
+    noise <- if (length(bg_idx)) stats::mad(y[bg_idx]) else .estimate_noise(y[segment == target])
     if (is.na(noise) || noise == 0) noise <- 1
     snr_vec[i] <- (peak - bg) / noise
     sbr_vec[i] <- if (bg <= 0) Inf else peak / bg
@@ -374,7 +429,7 @@ ls_gate_optimize <- function(spectra, element, line_nm, window_nm = 1) {
     sbr = sbr_vec,
     peak_intensity = peak_vec
   )
-  recommended <- which.max(snr_vec)
+  recommended <- if (all(is.na(snr_vec))) NA_integer_ else which.max(snr_vec)
   attr(out, "recommended") <- recommended
   attr(out, "element") <- element
   attr(out, "line_nm") <- line_nm
@@ -388,32 +443,25 @@ ls_gate_optimize <- function(spectra, element, line_nm, window_nm = 1) {
 #' @keywords internal
 #' @noRd
 .baseline_snip <- function(y, n_iter = 100) {
-  # Morhac/Ryan SNIP
-  y_log <- log(log(sqrt(abs(y) + 1) + 1) + 1)
-  n <- length(y_log)
+  # Shift signed data once. Reflecting negatives would manufacture peaks.
+  offset <- min(0, y)
+  z <- log1p(log1p(sqrt(y - offset + 1)))
+  n <- length(z)
+  i <- seq_len(n)
   for (m in seq_len(n_iter)) {
-    previous <- y_log
-    for (i in seq_len(n)) {
-      lo <- max(1, i - m)
-      hi <- min(n, i + m)
-      y_log[i] <- min(previous[i], (previous[lo] + previous[hi]) / 2)
-    }
+    clipped <- pmin(z, (z[pmax(1L, i - m)] + z[pmin(n, i + m)]) / 2)
+    if (identical(clipped, z) && m >= n - 1L) break
+    z <- clipped
   }
-  bg <- (exp(exp(y_log) - 1) - 1)^2 - 1
-  bg
+  pmin(y, expm1(expm1(z))^2 - 1 + offset)
 }
 
 #' @keywords internal
 #' @noRd
-.baseline_als <- function(y, lambda = 1e5, p = 0.01, n_iter = 10) {
+.baseline_als <- function(y, lambda = 1e5, p = 0.01, n_iter = 10, penalty = NULL) {
   n <- length(y)
   if (n < 3L) return(y)
-  rows <- seq_len(n - 2L)
-  D <- Matrix::sparseMatrix(i = rep(rows, 3),
-                            j = c(rows, rows + 1L, rows + 2L),
-                            x = rep(c(1, -2, 1), each = n - 2L),
-                            dims = c(n - 2L, n))
-  penalty <- lambda * Matrix::crossprod(D)
+  if (is.null(penalty)) penalty <- .curvature(seq_len(n), lambda)
   w <- rep(1, n)
   for (i in seq_len(n_iter)) {
     A <- Matrix::Diagonal(x = w) + penalty
@@ -449,15 +497,20 @@ ls_gate_optimize <- function(spectra, element, line_nm, window_nm = 1) {
 .baseline_linear <- function(y, wl = seq_along(y)) {
   n <- length(y)
   if (n < 2) return(rep(y[1], n))
-  y_start <- stats::median(y[seq_len(max(1, floor(n * 0.02)))])
-  y_end <- stats::median(y[(n - max(0, floor(n * 0.02))):n])
-  stats::approx(x = c(wl[1], wl[n]), y = c(y_start, y_end), xout = wl)$y
+  left <- seq_len(max(1, floor(n * 0.02)))
+  right <- n + 1L - left
+  x0 <- stats::median(wl[left])
+  y0 <- stats::median(y[left])
+  slope <- (stats::median(y[right]) - y0) / (stats::median(wl[right]) - x0)
+  y0 + slope * (wl - x0)
 }
 
 #' @keywords internal
 #' @noRd
 .baseline_poly <- function(wl, y, order = 3) {
-  # Iteratively fit a polynomial to the lower envelope.
+  # Centring and scaling avoids rank loss on narrow, high-wavelength windows.
+  if (length(wl) < 3L) return(y)
+  wl <- (wl - mean(wl)) / diff(range(wl))
   keep <- rep(TRUE, length(y))
   pred <- rep(mean(y, na.rm = TRUE), length(y))
   order <- max(1, min(order, length(y) - 2))
@@ -467,6 +520,7 @@ ls_gate_optimize <- function(spectra, element, line_nm, window_nm = 1) {
     y_sub <- y[keep]
     fit <- stats::lm(y_sub ~ stats::poly(x_sub, degree = order, raw = TRUE))
     co <- stats::coef(fit)
+    if (any(!is.finite(co))) cli::cli_abort("Polynomial baseline is rank deficient. Reduce the polynomial order.")
     # Evaluate polynomial at all wl
     pred <- co[1]
     for (p in seq_len(order)) {
@@ -528,4 +582,40 @@ ls_gate_optimize <- function(spectra, element, line_nm, window_nm = 1) {
   metadata$processing <- c(history,
                            list(list(operation = operation, parameters = parameters)))
   metadata
+}
+
+# Second derivative on a non-uniform grid in median channel-step units.
+.curvature <- function(wl, lambda) {
+  n <- length(wl)
+  if (n < 3L) return(NULL)
+  r <- seq_len(n - 2L)
+  dx <- diff(wl) / stats::median(diff(wl))
+  span <- dx[r] + dx[r + 1L]
+  a <- 2 / (dx[r] * span)
+  b <- 2 / (dx[r + 1L] * span)
+  d <- Matrix::sparseMatrix(i = rep(r, 3L), j = c(r, r + 1L, r + 2L),
+                            x = c(a, -a - b, b), dims = c(n - 2L, n))
+  lambda * Matrix::crossprod(d)
+}
+
+.running_background <- function(y, radius) {
+  n <- length(y)
+  if (n == 1L) return(y)
+  h <- min(radius, n - 1L)
+  ext <- c(rev(y[seq_len(h)]), y, y[n - seq_len(h) + 1L])
+  stats::runmed(ext, k = 2L * h + 1L, endrule = "keep")[seq_len(n) + h]
+}
+
+.remove_unit_baseline <- function(y, wl, method) {
+  for (p in .axis_blocks(wl)) {
+    if (method == "asls") penalty <- .curvature(wl[p], 1e5)
+    for (i in seq_len(nrow(y))) {
+      v <- y[i, p]
+      bg <- if (method == "asls") .baseline_als(v, penalty = penalty) else
+        .running_background(v, 20L)
+      y[i, p] <- v - bg
+    }
+  }
+  if (any(!is.finite(y))) cli::cli_abort("Non-finite baseline residuals. Inspect the input grid.")
+  y
 }

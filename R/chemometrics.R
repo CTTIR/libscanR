@@ -103,14 +103,22 @@ print.libs_pca <- function(x, ...) {
 #'   Default `"CV"`. Accuracy and predictions use held-out predictions for
 #'   CV/LOO and fitted predictions only for `"none"`. Components are capped at
 #'   the centred feature rank and training-sample bound of every fold.
-#'   Every training fold must retain at least two classes. These sample-level
-#'   folds do not establish patient/site-level generalisation.
+#'   Every training fold must contain all classes.
+#' @param validation_blocks Optional name of a column in `sample_info` for
+#'   `validation = "CV"`. Leave one entire block out per fold, for example
+#'   all repeated measurements from a specimen. Each block needs a distinct
+#'   identifier across the dataset. With `NULL` the default uses sample-level
+#'   folds, which may separate measurements from the same specimen. Accuracy
+#'   weights each prediction equally. Unequal block sizes therefore give
+#'   larger blocks more influence. Use independent data to assess generalisation.
 #'
 #' @return An S3 object of class `libs_plsda` with elements `model`,
 #'   `predictions` (tibble with predicted/observed class), `confusion_matrix`,
 #'   `accuracy`, `class_labels`, `n_components`, `sample_info`,
 #'   `feature_contract`, and `evaluation_basis` (`"cross_validation"`,
-#'   `"leave_one_out"`, or `"training"`).
+#'   `"leave_one_block_out"`, `"leave_one_out"`, or `"training"`). The fitted
+#'   object retains the `validation_blocks` column name if supplied. For CV,
+#'   `model$validation$segments` records the row indices held out per fold.
 #'
 #' @examples
 #' ds <- ls_example_data("tissue")
@@ -121,7 +129,8 @@ print.libs_pca <- function(x, ...) {
 #' }
 #' }
 #' @export
-ls_plsda <- function(dataset, grouping, n_components = 5, validation = "CV") {
+ls_plsda <- function(dataset, grouping, n_components = 5, validation = "CV",
+                     validation_blocks = NULL) {
   .validate_dataset(dataset)
   .require_pkg("pls", "PLS-DA requires the {.pkg pls} package.")
   validation <- match.arg(validation, c("CV", "LOO", "none"))
@@ -134,15 +143,33 @@ ls_plsda <- function(dataset, grouping, n_components = 5, validation = "CV") {
   colnames(Y) <- class_labels
   X <- dataset$intensity_matrix
 
-  segments <- switch(validation,
-    CV = pls::cvsegments(nrow(X), k = min(10L, nrow(X))),
-    LOO = as.list(seq_len(nrow(X))),
-    none = list(integer())
-  )
+  if (!is.null(validation_blocks)) {
+    if (validation != "CV") {
+      cli::cli_abort("{.arg validation_blocks} requires {.code validation = 'CV'}.")
+    }
+    if (!is.character(validation_blocks) || length(validation_blocks) != 1L ||
+        is.na(validation_blocks) || !validation_blocks %in% names(dataset$sample_info)) {
+      cli::cli_abort("{.arg validation_blocks} must name a column in sample_info.")
+    }
+    block <- dataset$sample_info[[validation_blocks]]
+    if (!(is.character(block) || is.factor(block) || is.numeric(block)) ||
+        is.complex(block) || !is.null(dim(block)) || anyNA(block) ||
+        (is.numeric(block) && any(!is.finite(block))) ||
+        any(!nzchar(trimws(as.character(block)))) || length(unique(block)) < 2L) {
+      cli::cli_abort("Supply at least two complete validation blocks with distinct identifiers.")
+    }
+    segments <- unname(split(seq_len(nrow(X)), match(block, unique(block))))
+  } else {
+    segments <- switch(validation,
+      CV = pls::cvsegments(nrow(X), k = min(10L, nrow(X))),
+      LOO = as.list(seq_len(nrow(X))),
+      none = list(integer())
+    )
+  }
   bounds <- vapply(segments, function(held_out) {
     rows <- setdiff(seq_len(nrow(X)), held_out)
-    if (length(rows) < 2L || length(unique(labels[rows])) < 2L) {
-      cli::cli_abort("Every PLS training fold needs at least two spectra and two classes; revise the data or validation scheme.")
+    if (length(rows) < 2L || length(unique(labels[rows])) != length(class_labels)) {
+      cli::cli_abort("Every PLS training fold must contain every class. Revise the data or validation scheme.")
     }
     centered <- scale(X[rows, , drop = FALSE], center = TRUE, scale = FALSE)
     if (any(!is.finite(centered))) {
@@ -190,8 +217,9 @@ ls_plsda <- function(dataset, grouping, n_components = 5, validation = "CV") {
       n_components = n_components,
       sample_info = dataset$sample_info,
       feature_contract = contract,
-      evaluation_basis = switch(validation, CV = "cross_validation",
-                                LOO = "leave_one_out", none = "training")
+      validation_blocks = validation_blocks,
+      evaluation_basis = if (!is.null(validation_blocks)) "leave_one_block_out" else
+        switch(validation, CV = "cross_validation", LOO = "leave_one_out", none = "training")
     ),
     class = "libs_plsda"
   )

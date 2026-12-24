@@ -6,7 +6,7 @@
 \usage{
 ls_read_dir(
   dir,
-  pattern = "\\\\.(csv|tsv|txt)$",
+  pattern = "\\\\.(csv|tsv|txt|asc|spa)$",
   recursive = FALSE,
   sample_info = NULL,
   ...
@@ -15,7 +15,9 @@ ls_read_dir(
 \arguments{
 \item{dir}{Character. Directory path.}
 
-\item{pattern}{Character. File pattern (regex). Default \code{"\\\\.(csv|tsv|txt)$"}.}
+\item{pattern}{Character. File pattern (regex). By default CSV, TSV, TXT,
+ASC and SPA extensions are matched regardless of case. Custom patterns
+are case-sensitive.}
 
 \item{recursive}{Logical. Recurse into subdirectories. Default \code{FALSE}.}
 
@@ -23,7 +25,9 @@ ls_read_dir(
 Must have a \code{sample_id} column matching all of the
 filenames without extension. Default \code{NULL}.}
 
-\item{...}{Additional arguments passed to \code{\link[=ls_read_spectrum]{ls_read_spectrum()}}.}
+\item{...}{With no arguments or just \code{verbose}, files are dispatched via
+\code{\link[=ls_read_auto]{ls_read_auto()}}. Extra column or format arguments select \code{\link[=ls_read_spectrum]{ls_read_spectrum()}}
+for tabular files. ESAWIN accepts only \code{verbose}.}
 }
 \value{
 A \code{libs_dataset} object.

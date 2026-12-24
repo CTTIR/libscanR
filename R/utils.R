@@ -175,12 +175,45 @@
   sum((x[-1] - x[-n]) * (y[-1] + y[-n]) / 2)
 }
 
-#' Estimate noise as median absolute deviation from a smoothed baseline
+# Split on conspicuous breaks in an otherwise densely sampled axis.
+# This heuristic cannot identify short gaps or replace instrument metadata.
+.axis_segment <- function(wavelength) {
+  step <- diff(wavelength)
+  cumsum(c(1L, step > 5 * stats::median(step)))
+}
+
+.axis_blocks <- function(wavelength) {
+  split(seq_along(wavelength), .axis_segment(wavelength))
+}
+
+# A centre can fall between neighbouring channels, but not between detectors.
+.target_segment <- function(wavelength, centre, segment) {
+  left <- findInterval(centre, wavelength)
+  if (left == 0L) return(NA_integer_)
+  if (centre != wavelength[left] &&
+      (left == length(wavelength) || segment[left] != segment[left + 1L])) {
+    return(NA_integer_)
+  }
+  segment[left]
+}
+
+# Centralise the usable-window test for quantitative and heuristic analyses.
+.peak_channels <- function(wavelength, centre, width) {
+  spacing <- stats::median(diff(wavelength))
+  half <- max(width, 5 * spacing) / 2
+  idx <- which(wavelength >= centre - half & wavelength <= centre + half)
+  if (length(idx) < 3L || centre <= wavelength[idx[1L]] ||
+      centre >= wavelength[idx[length(idx)]] ||
+      any(diff(wavelength[idx]) > 5 * spacing)) return(integer())
+  idx
+}
+
 #' @keywords internal
 #' @noRd
-.estimate_noise <- function(y) {
+.estimate_noise <- function(y, segment = NULL) {
   if (length(y) < 5) return(stats::sd(y, na.rm = TRUE))
   diffs <- diff(y)
+  if (!is.null(segment)) diffs <- diffs[diff(segment) == 0L]
   stats::mad(diffs, na.rm = TRUE) / sqrt(2)
 }
 

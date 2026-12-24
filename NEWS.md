@@ -1,3 +1,50 @@
+# libscanR (development version)
+
+* Convert a downloaded NIST line list and record its provenance in R with
+  `ls_import_nist()`. The existing command-line converter remains available.
+* Compare metric MDS with an independent SMACOF fit from the same start
+  and show classical scaling in the repeated-scan vignette.
+* Add optional metric MDS, projection diagnostics and Shepard diagrams.
+  Report convergence, stress and iteration counts for MDS.
+* Separate source, pass and residual variation in balanced repeated scans.
+  Inspect omissions, scores, loadings and pass centring in R and Shiny.
+* Compare input scans at a selected channel. Flag reference centres inside
+  background flanks and reject discovery results altered after fitting.
+* Support segment-wise running medians and spacing-aware asymmetric least
+  squares in preprocessing and discovery. Keep probes on the input scale.
+  See the new simulated scan audit in `vignette("scan-effects")`.
+
+* Display full-spectrum distances, binned spectra, ranked channels and
+  candidate contrasts with optional ComplexHeatmap panels. Share the fitted
+  tree and keyed annotations across panels and export PDFs in Shiny.
+
+* Compare PCA, t-SNE, UMAP, SONG and SOREN using `ls_embed()` and
+  `ls_plot_embedding()` or the Discovery tab. Inspect neighbourhood recall,
+  distance rank correlation and shared coordinates for each projection.
+
+* Discover groups across full spectra with `ls_discover()` and inspect
+  ranked wavelengths before calling `ls_probe_elements()`. Compare spectral
+  shape with raw intensity in the Discovery tab and the worked simulation.
+
+* Read two-column ESAWIN ASCII spectra from files, directories and the explorer.
+* Retain acquisition order, excluded positions and individual shots in tidy
+  exports. Compare background-corrected bands by scan and position.
+
+* Explore simulated scans in the Shiny Scans tab and the scan laboratory
+  vignette. Inspect signed maps, position spread, flat flanks, spectral
+  envelopes and a reusable local polynomial reference profile.
+* Use `max_gap_nm` to prevent band and profile windows from spanning
+  detector gaps. Peak analysis, smoothing, baseline estimation and line
+  plots split grids at steps above five times the median spacing.
+* Correct signed SNIP baselines, polynomial conditioning and linear
+  endpoints. Reject non-positive normalisation divisors and mark
+  unobserved gate targets unavailable. Refit models after reprocessing.
+* Keep all readings from the same validation block together with
+  `ls_plsda(validation_blocks = "series")`. Training folds require all classes.
+* Preserve metadata, original sample IDs and distinct series labels during
+  import. An explicit `intensity_col = 2` selects one column. Omitting it
+  selects all intensity columns. Convert vendor timing units to microseconds.
+
 # libscanR 0.2.0
 
 * Discrete colours in `ls_plot_overlay()`, `ls_plot_pca()`,

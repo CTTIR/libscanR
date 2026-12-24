@@ -21,7 +21,7 @@ mod_calibration_ui <- function(id) {
                        value = "concentration"),
       shiny::actionButton(ns("build"), "Build calibration",
                           class = "btn-primary w-100"),
-      shiny::helpText("Use a dataset with known concentrations in sample_info. Changed settings require a new fit for the selected element."),
+      shiny::helpText("Use known concentrations from sample_info. Scan fits omit excluded positions. Changed settings require a new fit."),
       shiny::helpText("PLS uses measured channels within 5 nm of the selected line. The integration-window control applies to univariate and internal-standard fits."),
       shiny::helpText("Missing detection or quantification limits mean unavailable, not zero. A PLS training error is separate from a detection limit."),
       shiny::uiOutput(ns("state"))
@@ -89,7 +89,7 @@ mod_calibration_server <- function(id, rv) {
     output$stats <- shiny::renderPrint({
       cal <- rv$calibrations[[input$element]]
       shiny::req(cal)
-      teaching <- .ls_app_teaching_note(rv$processed_data %||% rv$raw_data)
+      teaching <- .ls_app_teaching_note(.ls_app_dataset(rv))
       if (!is.null(teaching)) cat(paste(strwrap(teaching, width = 65), collapse = "\n"), "\n\n")
       figure <- function(value) {
         if (is.null(value) || length(value) != 1L || is.na(value)) return("Unavailable")

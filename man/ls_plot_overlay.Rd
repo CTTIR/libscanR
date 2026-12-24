@@ -21,7 +21,8 @@ A ggplot2 object.
 }
 \description{
 Plots multiple spectra on the same axes, optionally coloured by a grouping
-variable.
+variable. Each trace breaks at steps greater than five median channel
+spacings, as in \code{\link[=ls_plot_spectrum]{ls_plot_spectrum()}}.
 }
 \examples{
 ds <- ls_example_data("tissue")

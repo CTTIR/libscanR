@@ -1,0 +1,180 @@
+---
+title: "Read a LIBS heatmap from full spectra to candidate lines"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Read a LIBS heatmap from full spectra to candidate lines}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<style>
+body > #TOC { width:auto; max-width:100%; margin:1.4em 0; padding:1em; background:#edf5f5; border:0; border-left:4px solid #00766f; box-sizing:border-box; }
+body > #TOC a { color:#155365; }
+body > #header h1.title { font-size:2rem; line-height:1.16; color:#102e46; }
+body > .section h2 { color:#11475e; margin-top:1.6em; line-height:1.25; }
+body > .section p, body > p { line-height:1.55; }
+@media (max-width:540px) {
+  body > #header h1.title { font-size:1.7rem; }
+  body > .section pre, body > .sourceCode pre, body > .section pre code, body > .sourceCode pre code { white-space:pre-wrap; overflow-wrap:anywhere; }
+  body > .section table { display:block; overflow-x:auto; }
+}
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(fig.width=10.6, fig.height=7.6, dpi=120,
+                      out.width="100%", collapse=TRUE, comment="#>")
+plots <- requireNamespace("ComplexHeatmap", quietly=TRUE) &&
+  requireNamespace("circlize", quietly=TRUE)
+```
+
+When a stripe appears across several wavelengths, ask which scans
+contributed to it. Could those scans share a measurement pass or a run?
+We will keep one spectral tree throughout, open the sample key only after
+fitting and compare the result with acquisition order. Every signal in
+this example is simulated.
+
+The data tables work with the core package. To render the figures, install
+the optional graphics packages before rebuilding the vignette.
+
+```{r install, eval=FALSE}
+install.packages("BiocManager")
+BiocManager::install(c("ComplexHeatmap", "circlize"))
+```
+
+## 1. Fit once before opening the key
+
+```{r discovery}
+library(libscanR)
+x <- ls_simulate_scans(seed = 42)
+key <- x$sample_info[c("sample_id", "series", "level", "pass")]
+key$pass <- factor(key$pass)
+x$sample_info <- x$sample_info[c("sample_id", "series", "scan",
+                                 "position", "included")]
+d <- ls_discover(x, unit = "scan", mode = "shape")
+plain <- ls_heatmap_data(d)
+head(plain$metadata)
+```
+
+Each column represents a scan mean of twelve included readings.
+The first reading at position zero remains excluded. Median subtraction
+and L2 normalisation act on each mean before computing spectral angles.
+Average linkage uses all channels. The same groups can also be inspected
+with `ls_embed()` in the projection tutorial.
+
+```{r pairwise, eval=plots, fig.alt="A symmetric matrix of spectral angles in the fitted tree order. The diagonal is zero."}
+ComplexHeatmap::draw(ls_plot_heatmap(plain, "distance"))
+```
+
+The distance panel is symmetric. Each square compares two complete scans.
+Light cells indicate similar shapes, dark cells larger angles in radians.
+For `mode = "raw"` the panel shows Euclidean distances in input intensity
+units. The silhouette track indicates whether a scan is close to its
+assigned group compared with the next closest group. Inspect small groups
+and low or negative silhouettes before interpreting a block of colour.
+
+## 2. Compare the tree with acquisition order
+
+Join the annotations by acquisition ID. The key can contain excluded
+readings and can be in any row order. A value that varies within a scan
+cannot serve as a single scan label. For position-specific annotations,
+repeat discovery with `unit = "spectrum"`.
+
+```{r overview, eval=plots, fig.alt="The overview in acquisition order shows a repeating level pattern across the two runs."}
+acquired <- ls_heatmap_data(d, annotations = key, order = "acquisition")
+ComplexHeatmap::draw(ls_plot_heatmap(acquired, "overview"))
+```
+
+Read down the overview for one scan and across it for one spectral band.
+Bins contain neighbouring channels, with a separate bin boundary at each
+grid jump larger than five times the median step. A wide wavelength gap
+is left unfilled. No interpolation is applied. The overview averages
+channels and can obscure narrow peaks. The discovery fit always uses the
+original grid. Inspect `bins` for the inclusive channel limits and widths.
+
+```{r coverage}
+annotated <- ls_heatmap_data(d, annotations = key[nrow(key):1, ])
+stopifnot(identical(plain$regions, annotated$regions),
+          identical(plain$distance, annotated$distance))
+head(annotated$bins, 4)
+```
+
+## 3. Locate the strongest channels
+
+```{r regions, eval=plots, fig.alt="Ranked simulated channels with a dendrogram, group, silhouette, run, level and pass."}
+ComplexHeatmap::draw(ls_plot_heatmap(annotated, "regions"))
+```
+
+The first two ranked wavelengths are near 412 and 414 nm. Bars measure
+each channel's contribution to the separation as a percentage of *total*
+centred variation across the complete spectrum. Colours tell a different
+story. Each row is centred at its mean and scaled by its sample standard
+deviation. A weak channel can have colours as saturated as a strong one.
+Constant rows appear at zero. The default ramp saturates at ±2.5 standard
+deviations. The numeric matrices always retain the original values for
+their representation.
+
+## 4. Add candidate lines under the same tree
+
+```{r line-data}
+targets <- data.frame(
+  element = c("Demo A", "Demo B", "Off peak", "Beyond grid"),
+  wavelength_nm = c(412, 414, 413, 420)
+)
+p <- ls_probe_elements(x, d, targets)
+h <- ls_heatmap_data(d, p, annotations = key, n_regions = 8)
+stopifnot(identical(h$metadata, annotated$metadata),
+          identical(h$regions, annotated$regions[1:8, ]))
+knitr::kable(h$lines[c("element", "status", "region_hit", "ambiguous")])
+```
+
+```{r combined, eval=plots, fig.alt="Ranked channels and three supported candidate windows share an identical column order."}
+ComplexHeatmap::draw(ls_plot_heatmap(h, "combined"))
+```
+
+Square brackets give the matched discovery rank within the tolerance.
+An asterisk flags ambiguity. The off-peak window remains visible and the
+unsupported target stays in the line table. Each candidate contrast starts
+from the input intensities. It subtracts a local, linearly interpolated
+background, then averages over included positions in the scan. A blue
+cell is below the row mean and may still have a positive contrast.
+Compare the signed values directly.
+
+```{r signed}
+round(h$elements[, 1:4, drop = FALSE], 2)
+knitr::kable(h$metadata[1:4, c("sample_id", "series", "pass", "level")])
+```
+
+Scan IDs in `metadata` name the aggregation units. The optional display
+labels are keyed to those IDs. They never change the tree or the data.
+Here we return to acquisition order and label each scan by run and scan
+number. The deliberately quiet window illustrates how scaling can
+emphasise noise.
+
+```{r lines, eval=plots, fig.height=5.8, fig.alt="Line contrasts in acquisition order with the scan ID and run on the horizontal axis."}
+ordered <- ls_heatmap_data(d, p, key, order = "acquisition")
+labels <- setNames(paste(ordered$metadata$series, ordered$metadata$unit_id),
+                   ordered$metadata$sample_id)
+ComplexHeatmap::draw(ls_plot_heatmap(ordered, "elements", labels = labels))
+```
+
+## 5. Save or explore
+
+The Shiny **Discovery** tab offers **Draw heatmap** after **Discover
+clusters**. Use **Add sample annotations** to reveal available labels.
+After **Probe selected lines**, supported targets enable combined and
+line-only views. The PDF download reflects the selected view and order.
+
+```{r export, eval=FALSE}
+pdf("spectral-comparison.pdf", width = 12, height = 8)
+ComplexHeatmap::draw(ls_plot_heatmap(h))
+dev.off()
+write.csv(h$elements, "signed-contrasts.csv")
+write.csv(h$metadata, "column-key.csv", row.names = FALSE)
+```
+
+The same observations determine both the partition and the channel ranking.
+Real data require matched controls and independent replication. A visual
+match to a reference wavelength alone cannot identify an element.

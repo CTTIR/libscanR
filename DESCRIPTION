@@ -1,7 +1,7 @@
 Package: libscanR
 Type: Package
 Title: Analyse and Visualise Laser-Induced Breakdown Spectroscopy Data
-Version: 0.2.0
+Version: 0.2.0.9000
 Authors@R:
     person("R.", "Heller", email = "raban.heller@uni-ulm.de",
            role = c("aut", "cre", "cph"),
@@ -31,6 +31,7 @@ Depends:
 Imports:
     rlang,
     cli,
+    digest,
     tibble,
     jsonlite,
     Matrix,
@@ -39,16 +40,20 @@ Imports:
     utils,
     tools,
     grDevices,
+    grid,
     shiny (>= 1.6.0)
 Suggests:
     bslib (>= 0.5.0),
     plotly,
+    ComplexHeatmap,
+    circlize,
     DT,
     shinyWidgets,
     signal,
     pls,
     e1071,
     ranger,
+    Rtsne,
     uwot,
     dbscan,
     withr,
@@ -57,6 +62,10 @@ Suggests:
     rmarkdown,
     pkgdown,
     covr
+Enhances:
+    smacof,
+    songR,
+    sorenR
 VignetteBuilder: knitr
 Config/Needs/website: CTTIR/themakR
 Config/roxygen2/version: 8.1.1

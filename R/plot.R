@@ -3,7 +3,8 @@
 
 #' Plot a LIBS Spectrum
 #'
-#' Generic spectrum plotter. Returns a ggplot2 object.
+#' The line breaks where adjacent wavelengths differ by more than five
+#' median channel spacings. This heuristic may miss short gaps.
 #'
 #' @param x A [ls_spectrum()] object.
 #' @param show_peaks Logical. Annotate detected peaks. Default `FALSE`.
@@ -33,11 +34,13 @@ ls_plot_spectrum <- function(x, show_peaks = FALSE, show_elements = NULL,
   divisor <- if (normalize && max(inten) > 0) max(inten) else 1
   inten <- inten / divisor
 
-  df <- data.frame(wavelength_nm = x$wavelength, intensity = inten)
+  df <- data.frame(wavelength_nm = x$wavelength, intensity = inten,
+                   segment = .axis_segment(x$wavelength))
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$wavelength_nm,
                                         y = .data$intensity)) +
-    ggplot2::geom_line(colour = "#2E86AB", linewidth = 0.4) +
+    ggplot2::geom_line(ggplot2::aes(group = .data$segment), colour = "#2E86AB",
+                       linewidth = 0.4) +
     ggplot2::labs(x = "Wavelength (nm)", y = "Intensity (a.u.)") +
     theme_libs()
 
@@ -72,7 +75,8 @@ ls_plot_spectrum <- function(x, show_peaks = FALSE, show_elements = NULL,
 #' Overlay Multiple Spectra
 #'
 #' Plots multiple spectra on the same axes, optionally coloured by a grouping
-#' variable.
+#' variable. Each trace breaks at steps greater than five median channel
+#' spacings, as in [ls_plot_spectrum()].
 #'
 #' @param dataset A [ls_dataset()] object.
 #' @param color_by Character. Column in `sample_info` for colour mapping.
@@ -92,7 +96,10 @@ ls_plot_spectrum <- function(x, show_peaks = FALSE, show_elements = NULL,
 ls_plot_overlay <- function(dataset, color_by = NULL, normalize = FALSE,
                             alpha = 0.5) {
   .validate_dataset(dataset)
+  .check_flag(normalize, "normalize")
+  .check_number(alpha, "alpha", min = 0, max = 1)
   wl <- dataset$wavelength
+  segment <- .axis_segment(wl)
   rows <- lapply(seq_along(dataset$spectra), function(i) {
     s <- dataset$spectra[[i]]
     inten <- .mean_intensity(s)
@@ -102,6 +109,7 @@ ls_plot_overlay <- function(dataset, color_by = NULL, normalize = FALSE,
       wavelength_nm = wl,
       intensity = inten,
       sample_id = sid,
+      trace = segment + (i - 1L) * max(segment),
       stringsAsFactors = FALSE
     )
   })
@@ -118,7 +126,7 @@ ls_plot_overlay <- function(dataset, color_by = NULL, normalize = FALSE,
     df$group <- lookup[df$sample_id]
     p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$wavelength_nm,
                                           y = .data$intensity,
-                                          group = .data$sample_id,
+                                          group = .data$trace,
                                           colour = .data$group)) +
       ggplot2::geom_line(alpha = alpha, linewidth = 0.3) +
       ggplot2::labs(x = "Wavelength (nm)", y = "Intensity (a.u.)",
@@ -129,7 +137,7 @@ ls_plot_overlay <- function(dataset, color_by = NULL, normalize = FALSE,
   } else {
     p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$wavelength_nm,
                                           y = .data$intensity,
-                                          group = .data$sample_id)) +
+                                          group = .data$trace)) +
       ggplot2::geom_line(alpha = alpha, linewidth = 0.3,
                          colour = "#2E86AB") +
       ggplot2::labs(x = "Wavelength (nm)", y = "Intensity (a.u.)") +
@@ -144,6 +152,8 @@ ls_plot_overlay <- function(dataset, color_by = NULL, normalize = FALSE,
 #' reference is configured. With default `elements = NULL` and no reference,
 #' the spectrum remains visible and a subtitle reports unavailable annotations.
 #' Explicitly requesting element labels requires a configured reference.
+#' Line breaks use the median spacing of the cropped axis, as in
+#' [ls_plot_spectrum()].
 #'
 #' @param x A [ls_spectrum()] or [ls_dataset()] object.
 #' @param min_nm Numeric. Minimum wavelength (nm).
@@ -180,11 +190,13 @@ ls_plot_region <- function(x, min_nm, max_nm, elements = NULL,
 
   df <- data.frame(
     wavelength_nm = cropped$wavelength,
+    segment = .axis_segment(cropped$wavelength),
     intensity = .mean_intensity(cropped)
   )
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$wavelength_nm,
                                         y = .data$intensity)) +
-    ggplot2::geom_line(colour = "#2E86AB", linewidth = 0.5) +
+    ggplot2::geom_line(ggplot2::aes(group = .data$segment), colour = "#2E86AB",
+                       linewidth = 0.5) +
     ggplot2::labs(x = "Wavelength (nm)", y = "Intensity (a.u.)") +
     theme_libs()
 

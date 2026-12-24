@@ -2,6 +2,8 @@
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 .ls_app_clear_results <- function(rv) {
+  rv$discovery <- NULL
+  rv$probe <- NULL
   rv$peaks <- NULL
   rv$calibrations <- list()
   rv$pca_result <- NULL
@@ -46,6 +48,14 @@
   if (!inherits(data, "libs_dataset")) {
     cli::cli_abort("Load a dataset with multiple spectra for this analysis.")
   }
+  if (.ls_has_scans(data)) {
+    keep <- data$sample_info$included
+    if (!is.logical(keep) || !is.null(dim(keep)) || length(keep) != data$n_spectra ||
+        anyNA(keep) || !any(keep)) {
+      cli::cli_abort("Scan fits require complete logical inclusion flags and at least one included row.")
+    }
+    if (!all(keep)) data <- data[keep]
+  }
   data
 }
 
@@ -56,7 +66,7 @@
 }
 
 .ls_app_upload <- function(files, format) {
-  format <- match.arg(format, c("auto", "generic", "sciaps", "aurora"))
+  format <- match.arg(format, c("auto", "generic", "sciaps", "aurora", "esawin"))
   if (!is.data.frame(files) || !nrow(files) ||
       !all(c("name", "datapath") %in% names(files))) {
     cli::cli_abort("Choose at least one spectrum file.")
@@ -64,9 +74,9 @@
   names <- as.character(files$name)
   if (anyNA(names) || any(!nzchar(names)) ||
       any(grepl("[/\\\\]", names)) || any(grepl("[[:cntrl:]]", names)) ||
-      any(!tolower(tools::file_ext(names)) %in% c("csv", "tsv", "txt")) ||
+      any(!tolower(tools::file_ext(names)) %in% c("csv", "tsv", "txt", "spa")) ||
       anyDuplicated(tolower(names))) {
-    cli::cli_abort("Upload distinct CSV, TSV or TXT filenames without paths.")
+    cli::cli_abort("Upload distinct CSV, TSV, TXT or ASCII SPA filenames without paths.")
   }
   staging <- tempfile("libscanR-upload-")
   if (!dir.create(staging)) cli::cli_abort("Cannot prepare uploaded spectra.")
@@ -80,6 +90,7 @@
       spec <- switch(format,
         auto = libscanR::ls_read_auto(path, verbose = FALSE),
         generic = libscanR::ls_read_spectrum(path, verbose = FALSE),
+        esawin = libscanR::ls_read_esawin(path, verbose = FALSE),
         sciaps = libscanR::ls_read_sciaps(path, verbose = FALSE),
         aurora = libscanR::ls_read_aurora(path, verbose = FALSE))
       # The upload name identifies the submitted file, not a retained local path.

@@ -13,6 +13,7 @@ mod_chemometrics_ui <- function(id) {
                            value = "tissue"),
           shiny::actionButton(ns("run_pca"), "Run PCA",
                               class = "btn-primary w-100"),
+          shiny::helpText("Scan fits use included positions across all series."),
           shiny::uiOutput(ns("pca_state"))
         ),
         bslib::card(bslib::card_header("Scores"),
@@ -34,11 +35,18 @@ mod_chemometrics_ui <- function(id) {
                               value = 3, min = 2, max = 20),
           shiny::selectInput(ns("plsda_validation"), "Performance evaluation",
                             choices = c("Cross-validation" = "CV",
+                                        "Leave one block out" = "blocked",
                                         "Leave-one-out" = "LOO",
                                         "Training only" = "none"), selected = "CV"),
+          shiny::conditionalPanel("input.plsda_validation === 'blocked'", ns = ns,
+            shiny::textInput(ns("plsda_block"), "Block ID column",
+                             placeholder = "e.g. specimen_id")
+          ),
           shiny::actionButton(ns("run_plsda"), "Train",
                               class = "btn-primary w-100"),
+          shiny::helpText("Row-wise folds can separate technical repeats. For repeated measurements hold out whole specimens using unique block IDs. Accuracy weights each row equally."),
           shiny::helpText("Training performance is optimistic. Cross-validation estimates performance within this dataset; it does not establish clinical validity."),
+          shiny::helpText("Scan fits use included positions across all series."),
           shiny::uiOutput(ns("plsda_state"))
         ),
         bslib::card(bslib::card_header("Scores"),
@@ -57,6 +65,7 @@ mod_chemometrics_ui <- function(id) {
                              value = 3),
           shiny::actionButton(ns("run_cluster"), "Run",
                               class = "btn-primary w-100"),
+          shiny::helpText("Scan fits use included positions across all series."),
           shiny::uiOutput(ns("cluster_state"))
         ),
         bslib::card(bslib::card_header("Cluster assignments"),
@@ -68,6 +77,14 @@ mod_chemometrics_ui <- function(id) {
 
 mod_chemometrics_server <- function(id, rv) {
   shiny::moduleServer(id, function(input, output, session) {
+    shiny::observeEvent(rv$raw_data, {
+      x <- rv$raw_data
+      if (inherits(x, "libs_dataset")) {
+        fields <- names(x$sample_info)
+        choices <- intersect(c("tissue", "level", "series", "material"), fields)
+        shiny::updateTextInput(session, "pca_color", value = if (length(choices)) choices[1] else "")
+      }
+    })
     pca_status <- shiny::reactiveVal("Ready. Run PCA for the current data.")
     plsda_status <- shiny::reactiveVal("Ready. Train for the current data.")
     cluster_status <- shiny::reactiveVal("Ready. Run clustering for the current data.")
@@ -82,7 +99,7 @@ mod_chemometrics_server <- function(id, rv) {
       pca_status("Ready. Run PCA for the current data and settings.")
     }, ignoreInit = TRUE, priority = 20)
     shiny::observeEvent(list(input$plsda_col, input$plsda_n,
-                             input$plsda_validation, rv$raw_data,
+                             input$plsda_validation, input$plsda_block, rv$raw_data,
                              rv$processed_data), {
       rv$plsda_result <- NULL
       plsda_status("Ready. Train for the current data and settings.")
@@ -124,14 +141,18 @@ mod_chemometrics_server <- function(id, rv) {
 
     shiny::observeEvent(input$run_plsda, {
       rv$plsda_result <- NULL
+      blocked <- identical(input$plsda_validation, "blocked")
       result <- .ls_app_attempt(
         libscanR::ls_plsda(.ls_app_dataset(rv), grouping = input$plsda_col,
                            n_components = input$plsda_n,
-                           validation = input$plsda_validation), plsda_status)
+                           validation = if (blocked) "CV" else input$plsda_validation,
+                           validation_blocks = if (blocked) input$plsda_block %||% "" else NULL),
+        plsda_status)
       if (result$ok) {
         rv$plsda_result <- result$value
         basis <- switch(result$value$evaluation_basis %||% "unknown",
           cross_validation = "Cross-validation", leave_one_out = "Leave-one-out",
+          leave_one_block_out = "Leave-one-block-out",
           training = "Training only", "Unspecified evaluation")
         plsda_status(sprintf("Complete. %s accuracy: %.1f%%.", basis,
                              100 * result$value$accuracy))

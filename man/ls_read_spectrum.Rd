@@ -23,7 +23,9 @@ ls_read_spectrum(
 \item{wavelength_col}{Column index or name for wavelength values. Default 1.}
 
 \item{intensity_col}{Column index/indices or name(s) for intensity values.
-Multiple columns are interpreted as multiple shots. Default 2.}
+Multiple columns represent multiple shots. By default all columns
+except the wavelength column are used. An explicit index selects only
+that column. The wavelength column cannot also be used as intensity.}
 
 \item{skip}{Integer. Header lines to skip before the data table. Default 0.}
 

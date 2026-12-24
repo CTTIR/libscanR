@@ -17,8 +17,9 @@ ls_normalize(x, method = "total", ref_wavelength = NULL, ref_window = 1)
 Default 1.}
 }
 \value{
-Same class as input with normalised intensities. A zero or non-finite
-divisor is an error; a constant SNV shot becomes zero. Previous removed
+Same class as input with normalised intensities. Divisors must be
+positive and finite to prevent sign inversion. A constant SNV shot becomes
+zero. Previous removed
 baselines are retained in \code{metadata$baseline_history} and cleared from
 \code{baseline}, because per-shot scaling changes their units.
 }
@@ -28,8 +29,12 @@ Normalises intensity values. Methods:
 \item \code{"total"} — divide each shot by total intensity
 \item \code{"max"} — divide by per-shot maximum
 \item \code{"snv"} — Standard Normal Variate: \code{(x - mean) / sd}
-\item \code{"internal_std"} — divide by intensity at a reference line
-\item \code{"area"} — divide by integrated (trapezoidal) area
+\item \code{"internal_std"} — divide by the maximum in a reference window within
+one wavelength segment. A reference centre outside the axis or in a gap
+is an error.
+\item \code{"area"} — divide by the absolute value of the total signed trapezoidal
+area. Steps greater than five times the median channel spacing contribute
+no area. Earlier versions included trapezoids over such gaps.
 }
 }
 \examples{
