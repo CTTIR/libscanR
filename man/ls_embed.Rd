@@ -86,7 +86,7 @@ require quadratic memory.
 }
 \examples{
 d <- ls_discover(ls_simulate_scans(), unit = "scan")
-e <- ls_embed(d, methods = "pca")
+e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
 e$diagnostics
 ls_plot_embedding(e)
 }

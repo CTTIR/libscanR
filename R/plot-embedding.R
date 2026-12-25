@@ -11,7 +11,8 @@
 #' @return A ggplot with group colours inherited from full-spectrum discovery.
 #' @examples
 #' d <- ls_discover(ls_simulate_scans(), unit = "scan")
-#' ls_plot_embedding(ls_embed(d, "pca"))
+#' e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
+#' ls_plot_embedding(e, ncol = 2)
 #' @export
 ls_plot_embedding <- function(embedding, ncol = 2L) {
   .check_number(ncol, "ncol", min = 1, max = .Machine$integer.max, integer = TRUE)
@@ -51,7 +52,7 @@ ls_plot_embedding <- function(embedding, ncol = 2L) {
 }
 
 .map_labels <- function() {
-  c(pca = "PCA", mds = "MDS", tsne = "t-SNE", umap = "UMAP",
+  c(pca = "PCA", mds = "Metric MDS", tsne = "t-SNE", umap = "UMAP",
     song = "SONG", soren = "SOREN")
 }
 

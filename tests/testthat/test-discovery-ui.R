@@ -13,6 +13,7 @@ test_that("discovery UI offers metric views with scan labels independent of opti
   app <- discovery_module()
   ui <- as.character(app$mod_discovery_ui("discovery"))
   expect_match(ui, 'value="mds"')
+  expect_match(ui, "Metric MDS")
   expect_match(ui, "discovery-baseline")
   expect_match(ui, "discovery-pair_a")
   expect_match(ui, "discovery-effect_source")

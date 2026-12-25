@@ -129,20 +129,29 @@ Full distances require quadratic memory in the number of units. For large
 maps, decide on a meaningful unit or a documented sampling design first.
 Avoid interpreting membership counts as independent sample sizes.
 
-## 4. Compare five projections before opening the key
+## 4. Compare full-spectrum views before opening the key {#full-spectrum-views}
 
-The discovery fit already contains all resolved principal axes. Use the
-first two for PCA and supply the full geometry to t-SNE, UMAP, SONG and
-SOREN. Each view starts from the same observation set. The optional
-engines can be installed separately. This example detects which of them
-are available and always includes PCA.
+The first row shows PCA and metric multidimensional scaling (MDS) side
+by side. PCA uses the first two principal axes of the discovery fit.
+Metric MDS fits the spectral angles between all pairs of scan means.
+Both views use the same scans and run without optional packages.
+To see just this pair, use `ls_plot_embedding(ls_embed(fit, c("pca", "mds")))`.
 
-```{r projections, fig.height=6.7, fig.width=7, fig.alt="The same simulated scan groups projected into several two-dimensional layouts."}
+The website shows all six views for both scan means and individual
+positions. The second row pairs t-SNE with UMAP and the third pairs SONG
+with SOREN. These four methods use all resolved principal axes. When
+building locally, the example includes each available engine.
+
+```{r projection-methods}
 engines <- c(tsne = "Rtsne", umap = "uwot", song = "songR", soren = "sorenR")
 available <- vapply(engines, requireNamespace, logical(1), quietly = TRUE)
-methods <- c("pca", names(engines)[available])
+methods <- c("pca", "mds", names(engines)[available])
+map_height <- 1.3 + 3.4 * ceiling(length(methods) / 2)
+```
+
+```{r projections, fig.height=map_height, fig.alt="PCA and metric MDS of 18 simulated scan means in the first row. Optional projections keep the same groups."}
 maps <- ls_embed(fit, methods = methods, seed = 42)
-ls_plot_embedding(maps, ncol = 3)
+ls_plot_embedding(maps, ncol = 2)
 ```
 
 Read one panel at a time. Colour follows the **original partition**
@@ -158,6 +167,7 @@ knitr::kable(quality[c("method", "neighbors", "neighborhood_recall",
                        "distance_rho", "unique_positions")], digits = 3,
              col.names = c("View", "k", "Local overlap", "Distance rho", "Positions"))
 knitr::kable(quality[c("engine", "version", "settings")])
+quality[quality$method == "mds", c("stress", "iterations", "converged")]
 ```
 
 * **Local overlap** asks how many of a unit's original neighbours remain
@@ -169,7 +179,11 @@ knitr::kable(quality[c("engine", "version", "settings")])
   distances between distant groups. Neither metric measures accuracy
   against the simulated levels.
 
-For shape mode the nonlinear inputs preserve chord distances. The chord
+Check convergence and stress before interpreting metric MDS. The
+[repeated-scan example](scan-effects.html) checks the fitted distances
+against all 153 original angles and compares several starting points.
+
+For the four optional methods, the shape inputs preserve chord distances. The chord
 and spectral angle have identical neighbour ordering. A common scale
 factor keeps the numeric range comparable across spectra. SONG uses its
 native coordinates with optional dispersion disabled. SOREN standardises
@@ -208,9 +222,9 @@ For the 216 included positions the same workflow reveals within-scan
 variation. Every point below represents one acquisition. Changing the unit
 can change the full-spectrum groups, so compare colours only within a fit.
 
-```{r position-maps, fig.height=6.7, fig.width=7, fig.alt="Projections of individual positions show local variation and shared prototype positions."}
+```{r position-maps, fig.height=map_height, fig.alt="PCA and metric MDS of the same 216 simulated positions, followed by any optional projections."}
 local_maps <- ls_embed(positions, methods = methods, seed = 42)
-ls_plot_embedding(local_maps, ncol = 3)
+ls_plot_embedding(local_maps, ncol = 2)
 ```
 
 

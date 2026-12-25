@@ -23,10 +23,16 @@ jobs:
           extra-repositories: https://cttir.r-universe.dev
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::.
+          extra-packages: any::pkgdown, local::., any::Rtsne, any::uwot, any::songR, any::sorenR
           needs: website
       - name: Build site
-        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        run: |
+          engines <- c("Rtsne", "uwot", "songR", "sorenR")
+          missing <- engines[!vapply(engines, requireNamespace, logical(1), quietly = TRUE)]
+          if (length(missing)) {
+            stop("Six-panel gallery requires ", paste(missing, collapse = ", "))
+          }
+          pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
       - name: Sync current branding across site versions

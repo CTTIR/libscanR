@@ -217,7 +217,7 @@
 mod_discovery_ui <- function(id) {
   ns <- shiny::NS(id)
   maps <- .ls_map_methods()
-  maps$choices <- append(maps$choices, c(MDS = "mds"), after = 1L)
+  maps$choices <- append(maps$choices, c("Metric MDS" = "mds"), after = 1L)
   chart <- function(title, output, height = "345px") {
     bslib::card(fill = FALSE, bslib::card_header(title),
                 shiny::plotOutput(ns(output), height = height))
@@ -677,7 +677,7 @@ mod_discovery_server <- function(id, rv) {
 
     output$embed_diagnostics <- DT::renderDT({
       d <- shiny::req(embedding())$diagnostics
-      labels <- c(pca = "PCA", mds = "MDS", tsne = "t-SNE", umap = "UMAP", song = "SONG", soren = "SOREN")
+      labels <- c(pca = "PCA", mds = "Metric MDS", tsne = "t-SNE", umap = "UMAP", song = "SONG", soren = "SOREN")
       d$method <- unname(labels[as.character(d$method)])
       d$neighborhood_recall <- round(d$neighborhood_recall, 3)
       d$distance_rho <- round(d$distance_rho, 3)

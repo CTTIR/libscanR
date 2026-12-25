@@ -23,5 +23,6 @@ which can include members of different groups. No jitter is applied.
 }
 \examples{
 d <- ls_discover(ls_simulate_scans(), unit = "scan")
-ls_plot_embedding(ls_embed(d, "pca"))
+e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
+ls_plot_embedding(e, ncol = 2)
 }

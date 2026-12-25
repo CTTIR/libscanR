@@ -22,7 +22,14 @@ test_that("MDS fits the original angles or raw distances, with reproducible stre
     expect_false(one$diagnostics$converged)
     expect_identical(one$diagnostics$iterations, 1L)
     expect_gt(one$diagnostics$stress, single$diagnostics$stress)
-    expect_silent(ggplot2::ggplot_build(ls_plot_embedding(e)))
+    plot <- ls_plot_embedding(e)
+    layout <- ggplot2::ggplot_build(plot)$layout$layout
+    expect_identical(as.integer(layout$ROW), c(1L, 1L))
+    expect_identical(as.integer(layout$COL), c(1L, 2L))
+    expect_match(as.character(layout$panel[1]), "^PCA ")
+    expect_match(as.character(layout$panel[2]), "^Metric MDS ")
+    expect_identical(plot$data$unit_id, rep(d$scores$unit_id, 2))
+    expect_identical(plot$data$cluster, rep(d$scores$cluster, 2))
   }
 })
 

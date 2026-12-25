@@ -1,5 +1,7 @@
 # libscanR (development version)
 
+* Show PCA and metric MDS side by side for simulated scan means and
+  individual positions. Label metric MDS explicitly in plots and Shiny.
 * Convert a downloaded NIST line list and record its provenance in R with
   `ls_import_nist()`. The existing command-line converter remains available.
 * Compare metric MDS with an independent SMACOF fit from the same start
