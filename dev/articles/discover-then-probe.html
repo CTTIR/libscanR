@@ -267,20 +267,27 @@ first. Avoid interpreting membership counts as independent sample
 sizes.</p>
 </div>
 <div class="section level2">
-<h2 id="compare-five-projections-before-opening-the-key">4. Compare five projections before opening the key<a class="anchor" aria-label="anchor" href="#compare-five-projections-before-opening-the-key"></a>
+<h2 id="full-spectrum-views">4. Compare full-spectrum views before opening the key<a class="anchor" aria-label="anchor" href="#full-spectrum-views"></a>
 </h2>
-<p>The discovery fit already contains all resolved principal axes. Use
-the first two for PCA and supply the full geometry to t-SNE, UMAP, SONG
-and SOREN. Each view starts from the same observation set. The optional
-engines can be installed separately. This example detects which of them
-are available and always includes PCA.</p>
+<p>The first row shows PCA and metric multidimensional scaling (MDS)
+side by side. PCA uses the first two principal axes of the discovery
+fit. Metric MDS fits the spectral angles between all pairs of scan
+means. Both views use the same scans and run without optional packages.
+To see just this pair, use
+<code>ls_plot_embedding(ls_embed(fit, c("pca", "mds")))</code>.</p>
+<p>The website shows all six views for both scan means and individual
+positions. The second row pairs t-SNE with UMAP and the third pairs SONG
+with SOREN. These four methods use all resolved principal axes. When
+building locally, the example includes each available engine.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">engines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>tsne <span class="op">=</span> <span class="st">"Rtsne"</span>, umap <span class="op">=</span> <span class="st">"uwot"</span>, song <span class="op">=</span> <span class="st">"songR"</span>, soren <span class="op">=</span> <span class="st">"sorenR"</span><span class="op">)</span></span>
 <span><span class="va">available</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">engines</span>, <span class="va">requireNamespace</span>, <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pca"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">engines</span><span class="op">)</span><span class="op">[</span><span class="va">available</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ls_embed.html">ls_embed</a></span><span class="op">(</span><span class="va">fit</span>, methods <span class="op">=</span> <span class="va">methods</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/ls_plot_embedding.html">ls_plot_embedding</a></span><span class="op">(</span><span class="va">maps</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p><img src="discover-then-probe_files/figure-html/projections-1.png" class="r-plt" alt="The same simulated scan groups projected into several two-dimensional layouts." width="100%"></p>
+<span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pca"</span>, <span class="st">"mds"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">engines</span><span class="op">)</span><span class="op">[</span><span class="va">available</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">map_height</span> <span class="op">&lt;-</span> <span class="fl">1.3</span> <span class="op">+</span> <span class="fl">3.4</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">methods</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ls_embed.html">ls_embed</a></span><span class="op">(</span><span class="va">fit</span>, methods <span class="op">=</span> <span class="va">methods</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/ls_plot_embedding.html">ls_plot_embedding</a></span><span class="op">(</span><span class="va">maps</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><img src="discover-then-probe_files/figure-html/projections-1.png" class="r-plt" alt="PCA and metric MDS of 18 simulated scan means in the first row. Optional projections keep the same groups." width="100%"></p>
 <p>Read one panel at a time. Colour follows the <strong>original
 partition</strong> through every view. Position, orientation and
 absolute scale can change. The numerator in the strip counts distinct
@@ -288,7 +295,7 @@ coordinates. A ring marks observations that share a position, as can
 happen with SONG prototypes. Return to <code>maps$scores</code> for the
 identifiers at a shared coordinate. Apparent islands alone do not
 support additional sample classes.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="va">maps</span><span class="op">$</span><span class="va">diagnostics</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">quality</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"method"</span>, <span class="st">"neighbors"</span>, <span class="st">"neighborhood_recall"</span>,</span>
 <span>                       <span class="st">"distance_rho"</span>, <span class="st">"unique_positions"</span><span class="op">)</span><span class="op">]</span>, digits <span class="op">=</span> <span class="fl">3</span>,</span>
@@ -310,27 +317,34 @@ support additional sample classes.</p>
 <td align="right">18</td>
 </tr>
 <tr class="even">
-<td align="left">tsne</td>
+<td align="left">mds</td>
 <td align="right">5</td>
 <td align="right">1.0</td>
-<td align="right">0.751</td>
+<td align="right">0.992</td>
 <td align="right">18</td>
 </tr>
 <tr class="odd">
+<td align="left">tsne</td>
+<td align="right">5</td>
+<td align="right">1.0</td>
+<td align="right">0.507</td>
+<td align="right">18</td>
+</tr>
+<tr class="even">
 <td align="left">umap</td>
 <td align="right">5</td>
 <td align="right">1.0</td>
 <td align="right">0.769</td>
 <td align="right">18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">song</td>
 <td align="right">5</td>
 <td align="right">0.9</td>
 <td align="right">0.727</td>
 <td align="right">15</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">soren</td>
 <td align="right">5</td>
 <td align="right">1.0</td>
@@ -339,9 +353,14 @@ support additional sample classes.</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">quality</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"engine"</span>, <span class="st">"version"</span>, <span class="st">"settings"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
+<colgroup>
+<col width="12%">
+<col width="15%">
+<col width="71%">
+</colgroup>
 <thead><tr class="header">
 <th align="left">engine</th>
 <th align="left">version</th>
@@ -354,27 +373,38 @@ support additional sample classes.</p>
 <td align="left">Centred PC1 and PC2</td>
 </tr>
 <tr class="even">
+<td align="left">libscanR</td>
+<td align="left">0.2.0.9000</td>
+<td align="left">Metric SMACOF, max iterations 4000 tolerance 1e-08</td>
+</tr>
+<tr class="odd">
 <td align="left">Rtsne</td>
 <td align="left">0.17</td>
 <td align="left">Exact, perplexity 5</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">uwot</td>
 <td align="left">0.2.5</td>
 <td align="left">Exact neighbours 6 including self, min_dist 0.1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">songR</td>
 <td align="left">1.0.0</td>
 <td align="left">Native, k 3, prototype cap 18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">sorenR</td>
 <td align="left">0.2.0</td>
 <td align="left">Balanced axes, neighbours 5 prototypes 18</td>
 </tr>
 </tbody>
 </table>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">quality</span><span class="op">[</span><span class="va">quality</span><span class="op">$</span><span class="va">method</span> <span class="op">==</span> <span class="st">"mds"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stress"</span>, <span class="st">"iterations"</span>, <span class="st">"converged"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
+<span><span class="co">#&gt;   stress iterations converged</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 0.045<span style="text-decoration: underline;">6</span>        251 TRUE</span></span></code></pre></div>
 <ul>
 <li>
 <strong>Local overlap</strong> asks how many of a unit’s original
@@ -388,18 +418,21 @@ distances using Spearman’s coefficient. A high local overlap can coexist
 with distorted distances between distant groups. Neither metric measures
 accuracy against the simulated levels.</li>
 </ul>
-<p>For shape mode the nonlinear inputs preserve chord distances. The
-chord and spectral angle have identical neighbour ordering. A common
-scale factor keeps the numeric range comparable across spectra. SONG
-uses its native coordinates with optional dispersion disabled. SOREN
-standardises its input columns internally. Standardising individual
-principal component scores would give low-variance directions the same
-weight as dominant directions. The interface first pads the scores with
-zeros and rotates them with an orthogonal Hadamard matrix. This leaves
-Euclidean distances unchanged and makes the column variances equal.
-SOREN therefore applies one common scale factor. All units enter its fit
-and transform. This demonstration does not assess prediction or
-incremental updates.</p>
+<p>Check convergence and stress before interpreting metric MDS. The <a href="scan-effects.html">repeated-scan example</a> checks the fitted
+distances against all 153 original angles and compares several starting
+points.</p>
+<p>For the four optional methods, the shape inputs preserve chord
+distances. The chord and spectral angle have identical neighbour
+ordering. A common scale factor keeps the numeric range comparable
+across spectra. SONG uses its native coordinates with optional
+dispersion disabled. SOREN standardises its input columns internally.
+Standardising individual principal component scores would give
+low-variance directions the same weight as dominant directions. The
+interface first pads the scores with zeros and rotates them with an
+orthogonal Hadamard matrix. This leaves Euclidean distances unchanged
+and makes the column variances equal. SOREN therefore applies one common
+scale factor. All units enter its fit and transform. This demonstration
+does not assess prediction or incremental updates.</p>
 <div class="section level3">
 <h3 id="compare-repeat-fits-without-aligning-axes">Compare repeat fits without aligning axes<a class="anchor" aria-label="anchor" href="#compare-repeat-fits-without-aligning-axes"></a>
 </h3>
@@ -408,7 +441,7 @@ within each method avoids arbitrary rotations or reflections of the
 panels. Look for sensitivity before interpreting small subgroups. The
 seed affects projection, while the original partition and candidate
 ranking remain fixed.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">repeat_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ls_embed.html">ls_embed</a></span><span class="op">(</span><span class="va">fit</span>, methods <span class="op">=</span> <span class="va">methods</span>, seed <span class="op">=</span> <span class="fl">73</span><span class="op">)</span></span>
 <span><span class="va">pair_dist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">view</span>, <span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">take</span> <span class="op">&lt;-</span> <span class="va">view</span><span class="op">$</span><span class="va">scores</span><span class="op">$</span><span class="va">method</span> <span class="op">==</span> <span class="va">name</span></span>
@@ -421,23 +454,23 @@ ranking remain fixed.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span>
 <span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">stability</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   pca  tsne  umap  song soren </span></span>
-<span><span class="co">#&gt; 1.000 0.561 0.937 0.616 1.000</span></span>
+<span><span class="co">#&gt;   pca   mds  tsne  umap  song soren </span></span>
+<span><span class="co">#&gt; 1.000 0.991 0.735 0.937 0.616 1.000</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">maps</span><span class="op">$</span><span class="va">scores</span><span class="op">$</span><span class="va">cluster</span>, <span class="va">repeat_maps</span><span class="op">$</span><span class="va">scores</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>For the 216 included positions the same workflow reveals within-scan
 variation. Every point below represents one acquisition. Changing the
 unit can change the full-spectrum groups, so compare colours only within
 a fit.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">local_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ls_embed.html">ls_embed</a></span><span class="op">(</span><span class="va">positions</span>, methods <span class="op">=</span> <span class="va">methods</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/ls_plot_embedding.html">ls_plot_embedding</a></span><span class="op">(</span><span class="va">local_maps</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p><img src="discover-then-probe_files/figure-html/position-maps-1.png" class="r-plt" alt="Projections of individual positions show local variation and shared prototype positions." width="100%"></p>
+<span><span class="fu"><a href="../reference/ls_plot_embedding.html">ls_plot_embedding</a></span><span class="op">(</span><span class="va">local_maps</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><img src="discover-then-probe_files/figure-html/position-maps-1.png" class="r-plt" alt="PCA and metric MDS of the same 216 simulated positions, followed by any optional projections." width="100%"></p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="open-the-sample-key">5. Open the sample key<a class="anchor" aria-label="anchor" href="#open-the-sample-key"></a>
 </h2>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">one</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">assignments</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">assignments</span><span class="op">$</span><span class="va">unit_id</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">lookup</span> <span class="op">&lt;-</span> <span class="va">key</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">one</span><span class="op">$</span><span class="va">sample_id</span>, <span class="va">key</span><span class="op">$</span><span class="va">sample_id</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>level <span class="op">=</span> <span class="va">lookup</span><span class="op">$</span><span class="va">level</span>, group <span class="op">=</span> <span class="va">one</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
@@ -477,7 +510,7 @@ separately.</p>
 <p>The simulation has two fictional features at 412 and 414 nm. Add a
 quiet window and a deliberately out-of-range target. None of these names
 refers to a chemical element.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  element <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Demo A"</span>, <span class="st">"Demo B"</span>, <span class="st">"Off peak"</span>, <span class="st">"Beyond grid"</span><span class="op">)</span>,</span>
 <span>  wavelength_nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">412</span>, <span class="fl">414</span>, <span class="fl">413</span>, <span class="fl">420</span><span class="op">)</span></span>
@@ -523,10 +556,10 @@ target. Every supported window receives a contrast, including quiet
 windows. The closest ranked region can be distant. Read
 <code>region_hit</code> before using its rank. An unsupported window has
 no contrast. Its value is unknown.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ls_probe_elements.html">ls_plot_elements</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span></span></code></pre></div>
 <p><img src="discover-then-probe_files/figure-html/contrasts-1.png" class="r-plt" alt="The two simulated peaks rise by group while the off-peak median stays near zero." width="100%"></p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"element"</span>, <span class="st">"cluster"</span>, <span class="st">"n"</span>, <span class="st">"median"</span>, <span class="st">"iqr"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>             digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -611,7 +644,7 @@ wavelengths. Negative values remain visible. Points and bars summarise
 medians and interquartile ranges across acquisitions. They are
 descriptive and weight scans with more included positions more heavily.
 For a scan-level summary, first aggregate the individual contrasts.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">v</span> <span class="op">&lt;-</span> <span class="va">p</span><span class="op">$</span><span class="va">values</span></span>
 <span><span class="va">v</span><span class="op">$</span><span class="va">unit</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">assignments</span><span class="op">$</span><span class="va">unit_id</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">v</span><span class="op">$</span><span class="va">sample_id</span>, <span class="va">fit</span><span class="op">$</span><span class="va">assignments</span><span class="op">$</span><span class="va">sample_id</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">scan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">contrast</span> <span class="op">~</span> <span class="va">unit</span> <span class="op">+</span> <span class="va">cluster</span> <span class="op">+</span> <span class="va">line_id</span>, <span class="va">v</span>, <span class="va">mean</span><span class="op">)</span></span>
@@ -633,7 +666,7 @@ For a scan-level summary, first aggregate the individual contrasts.</p>
 <p>Run B has an interfering feature near the second peak. Expand the
 candidate list with a neighbouring line. Restrict the reported target
 while retaining the neighbour for ambiguity checks.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">near</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">lines</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>element <span class="op">=</span> <span class="st">"Neighbour"</span>, wavelength_nm <span class="op">=</span> <span class="fl">414.05</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ls_probe_elements.html">ls_probe_elements</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">fit</span>, <span class="va">near</span>, elements <span class="op">=</span> <span class="st">"Demo B"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="va">check</span><span class="op">$</span><span class="va">lines</span><span class="op">$</span><span class="va">ambiguous</span><span class="op">)</span></span>

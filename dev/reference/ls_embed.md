@@ -105,12 +105,13 @@ require quadratic memory.
 
 ``` r
 d <- ls_discover(ls_simulate_scans(), unit = "scan")
-e <- ls_embed(d, methods = "pca")
+e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
 e$diagnostics
-#> # A tibble: 1 × 14
+#> # A tibble: 2 × 14
 #>   method neighbors neighborhood_recall distance_rho unique_positions     n
 #>   <chr>      <int>               <dbl>        <dbl>            <int> <int>
 #> 1 pca            5                   1        0.978               18    18
+#> 2 mds            5                   1        0.992               18    18
 #> # ℹ 8 more variables: engine <chr>, version <chr>, settings <chr>,
 #> #   trustworthiness <dbl>, continuity <dbl>, stress <dbl>, iterations <int>,
 #> #   converged <lgl>

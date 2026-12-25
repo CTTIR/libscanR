@@ -164,25 +164,36 @@ Full distances require quadratic memory in the number of units. For
 large maps, decide on a meaningful unit or a documented sampling design
 first. Avoid interpreting membership counts as independent sample sizes.
 
-## 4. Compare five projections before opening the key
+## 4. Compare full-spectrum views before opening the key
 
-The discovery fit already contains all resolved principal axes. Use the
-first two for PCA and supply the full geometry to t-SNE, UMAP, SONG and
-SOREN. Each view starts from the same observation set. The optional
-engines can be installed separately. This example detects which of them
-are available and always includes PCA.
+The first row shows PCA and metric multidimensional scaling (MDS) side
+by side. PCA uses the first two principal axes of the discovery fit.
+Metric MDS fits the spectral angles between all pairs of scan means.
+Both views use the same scans and run without optional packages. To see
+just this pair, use `ls_plot_embedding(ls_embed(fit, c("pca", "mds")))`.
+
+The website shows all six views for both scan means and individual
+positions. The second row pairs t-SNE with UMAP and the third pairs SONG
+with SOREN. These four methods use all resolved principal axes. When
+building locally, the example includes each available engine.
 
 ``` r
 
 engines <- c(tsne = "Rtsne", umap = "uwot", song = "songR", soren = "sorenR")
 available <- vapply(engines, requireNamespace, logical(1), quietly = TRUE)
-methods <- c("pca", names(engines)[available])
-maps <- ls_embed(fit, methods = methods, seed = 42)
-ls_plot_embedding(maps, ncol = 3)
+methods <- c("pca", "mds", names(engines)[available])
+map_height <- 1.3 + 3.4 * ceiling(length(methods) / 2)
 ```
 
-![The same simulated scan groups projected into several two-dimensional
-layouts.](discover-then-probe_files/figure-html/projections-1.png)
+``` r
+
+maps <- ls_embed(fit, methods = methods, seed = 42)
+ls_plot_embedding(maps, ncol = 2)
+```
+
+![PCA and metric MDS of 18 simulated scan means in the first row.
+Optional projections keep the same
+groups.](discover-then-probe_files/figure-html/projections-1.png)
 
 Read one panel at a time. Colour follows the **original partition**
 through every view. Position, orientation and absolute scale can change.
@@ -202,7 +213,8 @@ knitr::kable(quality[c("method", "neighbors", "neighborhood_recall",
 | View  |   k | Local overlap | Distance rho | Positions |
 |:------|----:|--------------:|-------------:|----------:|
 | pca   |   5 |           1.0 |        0.978 |        18 |
-| tsne  |   5 |           1.0 |        0.751 |        18 |
+| mds   |   5 |           1.0 |        0.992 |        18 |
+| tsne  |   5 |           1.0 |        0.507 |        18 |
 | umap  |   5 |           1.0 |        0.769 |        18 |
 | song  |   5 |           0.9 |        0.727 |        15 |
 | soren |   5 |           1.0 |        0.984 |        18 |
@@ -212,13 +224,23 @@ knitr::kable(quality[c("method", "neighbors", "neighborhood_recall",
 knitr::kable(quality[c("engine", "version", "settings")])
 ```
 
-| engine | version | settings                                        |
-|:-------|:--------|:------------------------------------------------|
-| stats  | 4.6.2   | Centred PC1 and PC2                             |
-| Rtsne  | 0.17    | Exact, perplexity 5                             |
-| uwot   | 0.2.5   | Exact neighbours 6 including self, min_dist 0.1 |
-| songR  | 1.0.0   | Native, k 3, prototype cap 18                   |
-| sorenR | 0.2.0   | Balanced axes, neighbours 5 prototypes 18       |
+| engine   | version    | settings                                           |
+|:---------|:-----------|:---------------------------------------------------|
+| stats    | 4.6.2      | Centred PC1 and PC2                                |
+| libscanR | 0.2.0.9000 | Metric SMACOF, max iterations 4000 tolerance 1e-08 |
+| Rtsne    | 0.17       | Exact, perplexity 5                                |
+| uwot     | 0.2.5      | Exact neighbours 6 including self, min_dist 0.1    |
+| songR    | 1.0.0      | Native, k 3, prototype cap 18                      |
+| sorenR   | 0.2.0      | Balanced axes, neighbours 5 prototypes 18          |
+
+``` r
+
+quality[quality$method == "mds", c("stress", "iterations", "converged")]
+#> # A tibble: 1 × 3
+#>   stress iterations converged
+#>    <dbl>      <int> <lgl>    
+#> 1 0.0456        251 TRUE
+```
 
 - **Local overlap** asks how many of a unit’s original neighbours remain
   among its k closest points in the projection. Equal distances at the
@@ -229,18 +251,24 @@ knitr::kable(quality[c("engine", "version", "settings")])
   distorted distances between distant groups. Neither metric measures
   accuracy against the simulated levels.
 
-For shape mode the nonlinear inputs preserve chord distances. The chord
-and spectral angle have identical neighbour ordering. A common scale
-factor keeps the numeric range comparable across spectra. SONG uses its
-native coordinates with optional dispersion disabled. SOREN standardises
-its input columns internally. Standardising individual principal
-component scores would give low-variance directions the same weight as
-dominant directions. The interface first pads the scores with zeros and
-rotates them with an orthogonal Hadamard matrix. This leaves Euclidean
-distances unchanged and makes the column variances equal. SOREN
-therefore applies one common scale factor. All units enter its fit and
-transform. This demonstration does not assess prediction or incremental
-updates.
+Check convergence and stress before interpreting metric MDS. The
+[repeated-scan
+example](https://cttir.github.io/libscanR/dev/articles/scan-effects.md)
+checks the fitted distances against all 153 original angles and compares
+several starting points.
+
+For the four optional methods, the shape inputs preserve chord
+distances. The chord and spectral angle have identical neighbour
+ordering. A common scale factor keeps the numeric range comparable
+across spectra. SONG uses its native coordinates with optional
+dispersion disabled. SOREN standardises its input columns internally.
+Standardising individual principal component scores would give
+low-variance directions the same weight as dominant directions. The
+interface first pads the scores with zeros and rotates them with an
+orthogonal Hadamard matrix. This leaves Euclidean distances unchanged
+and makes the column variances equal. SOREN therefore applies one common
+scale factor. All units enter its fit and transform. This demonstration
+does not assess prediction or incremental updates.
 
 ### Compare repeat fits without aligning axes
 
@@ -264,8 +292,8 @@ stability <- vapply(methods, function(m) {
   cor(a, b, method = "spearman")
 }, numeric(1))
 round(stability, 3)
-#>   pca  tsne  umap  song soren 
-#> 1.000 0.561 0.937 0.616 1.000
+#>   pca   mds  tsne  umap  song soren 
+#> 1.000 0.991 0.735 0.937 0.616 1.000
 stopifnot(identical(maps$scores$cluster, repeat_maps$scores$cluster))
 ```
 
@@ -277,12 +305,12 @@ a fit.
 ``` r
 
 local_maps <- ls_embed(positions, methods = methods, seed = 42)
-ls_plot_embedding(local_maps, ncol = 3)
+ls_plot_embedding(local_maps, ncol = 2)
 ```
 
-![Projections of individual positions show local variation and shared
-prototype
-positions.](discover-then-probe_files/figure-html/position-maps-1.png)
+![PCA and metric MDS of the same 216 simulated positions, followed by
+any optional
+projections.](discover-then-probe_files/figure-html/position-maps-1.png)
 
 ## 5. Open the sample key
 

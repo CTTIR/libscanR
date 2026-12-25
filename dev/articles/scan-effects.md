@@ -131,7 +131,7 @@ other <- smacof::mds(delta, type = "ratio", init = start,
                      itmax = 4000, eps = 1e-8)
 other_dist <- stats::dist(other$conf) * sqrt(mean(delta^2))
 max(abs(other_dist - stats::dist(metric)))
-#> [1] 1.429412e-15
+#> [1] 4.884981e-15
 ```
 
 ## Recover the design by key

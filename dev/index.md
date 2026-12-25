@@ -59,9 +59,9 @@ install.packages(c("bslib", "plotly", "DT", "shinyWidgets", "pls", "e1071", "ran
 
 The core requires R and the dependencies in `DESCRIPTION`. Compiling
 dependencies from source may require the usual R build tools for your
-platform. Vignettes are available on the [documentation
-site](https://cttir.github.io/libscanR/articles/); for local copies
-install `knitr` and `rmarkdown`, then use
+platform. Browse the [vignettes for the development
+version](https://cttir.github.io/libscanR/dev/articles/index.html). For
+local copies install `knitr` and `rmarkdown`, then use
 `remotes::install_local(".", build_vignettes = TRUE, upgrade = "never")`.
 The complete-spectrum ZIP download also needs a ZIP utility on `PATH` or
 configured with `R_ZIPCMD`, including on Windows. The other CSV exports
@@ -105,17 +105,46 @@ Open
 or try **Import → Explore repeated scans → Discovery** in
 [`ls_run_app()`](https://cttir.github.io/libscanR/dev/reference/ls_run_app.md).
 [Regenerate the
-figures](https://cttir.github.io/libscanR/dev/inst/scripts/discovery-gallery.R).
+figures](https://github.com/CTTIR/libscanR/blob/main/inst/scripts/discovery-gallery.R).
 Groups can reflect drift or background. Proximity to a reference
 wavelength alone cannot identify an element.
 
-### Compare the same groups in five views
+### Compare PCA and metric MDS
 
-[`ls_embed()`](https://cttir.github.io/libscanR/dev/reference/ls_embed.md)
-compares PCA, t-SNE, UMAP, SONG and SOREN. Each method uses the same
-input units and the colours from full-spectrum discovery. Compare
-neighbour overlap with the rank correlation of all pairwise distances.
-Rings show overlapping observations at a common position.
+Use the same 18 simulated scan means in both panels. PCA shows the two
+directions of greatest variance. Metric multidimensional scaling (MDS)
+fits the pairwise spectral angles in two dimensions. Both panels keep
+the groups from the full spectra. Compare neighbours within each panel,
+since the axes can rotate or reflect and the plots use separate scales.
+
+``` r
+
+library(libscanR)
+x <- ls_simulate_scans(42)
+d <- ls_discover(x, unit = "scan", mode = "shape")
+e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
+ls_plot_embedding(e, ncol = 2)
+e$diagnostics[c("method", "distance_rho", "stress", "converged")]
+```
+
+![PCA and metric MDS of the same 18 simulated scan means, coloured by
+full-spectrum group](reference/figures/effects-pca-mds.png)
+
+PCA and metric MDS of the same 18 simulated scan means, coloured by
+full-spectrum group
+
+Both views run without optional engines. In Shiny, choose **Scan mean**,
+run **Discover clusters**, select only **PCA** and **Metric MDS**, then
+click **Compare projections**. The [scan
+vignette](https://cttir.github.io/libscanR/dev/articles/scan-effects.html#check-the-map-against-all-distances)
+checks the fit against the original distances.
+
+### Compare individual positions across projections
+
+Switch to the 216 retained positions to see variation within scans. The
+first row pairs PCA with metric MDS. The next rows show t-SNE, UMAP,
+SONG and SOREN. Colours follow the groups fitted to the individual
+positions. Rings mark observations at shared coordinates.
 
 ``` r
 
@@ -124,39 +153,38 @@ install.packages(c("Rtsne", "uwot"))
 remotes::install_github("CTTIR/songR", upgrade = "never")
 remotes::install_github("CTTIR/sorenR", upgrade = "never")
 
-views <- ls_embed(ls_discover(x, unit = "spectrum"), seed = 42)
-ls_plot_embedding(views, ncol = 3)
+positions <- ls_discover(x, unit = "spectrum")
+methods <- c("pca", "mds", "tsne", "umap", "song", "soren")
+views <- ls_embed(positions, methods = methods, seed = 42)
+ls_plot_embedding(views, ncol = 2)
 views$diagnostics
 ```
 
-![Five full-spectrum views of the same 216 simulated
+![Six full-spectrum views of the same 216 simulated
 observations](reference/figures/discovery-maps.png)
 
-Five full-spectrum views of the same 216 simulated observations
+Six full-spectrum views of the same 216 simulated observations
 
-For a subset, pass `methods = c("pca", "umap")` or `methods = "pca"`. In
-Shiny, select **Compare projections** after **Discover clusters**.
-Changing the projection seed or method keeps the original groups and any
-probed lines in place.
+Compare neighbourhood overlap with the rank correlation of all pairwise
+distances. Changing the projection seed or method keeps the original
+groups and any probed lines in place.
 
 ### Check distances and repeated measurements
 
-The optional sixth projection is metric MDS. Use a Shepard diagram to
-compare individual pairs with the original distances. For a balanced
-series, separate differences between sources from changes across passes.
-The built-in metric fit uses SMACOF. It requires no additional package.
-The [scan
-vignette](https://cttir.github.io/libscanR/dev/vignettes/scan-effects.Rmd)
-also compares classical MDS in
+Return to the 18 scan means. Use a Shepard diagram to compare the
+projected and original distances for each of the 153 pairs. For a
+balanced series, separate differences between sources from changes
+across passes. The built-in metric fit uses SMACOF. It requires no
+additional package. The [implementation
+comparison](https://cttir.github.io/libscanR/dev/articles/scan-effects.html#compare-mds-implementations-in-r)
+includes classical MDS in
 [`stats::cmdscale()`](https://rdrr.io/r/stats/cmdscale.html) and a
 matched-start check with
 [smacof](https://CRAN.R-project.org/package=smacof).
 
 ``` r
 
-x <- ls_simulate_scans(42)
-d <- ls_discover(x, unit = "scan", mode = "shape")
-e <- ls_embed(d, methods = c("pca", "mds"), seed = 42)
+# Reuse the scan-level fit and projections above
 ls_plot_shepard(d, e)
 u <- d$assignments[!duplicated(d$assignments$unit_id), ]
 m <- x$sample_info[match(u$sample_id, x$sample_info$sample_id), ]
@@ -173,10 +201,10 @@ local flanks around a fictional
 peak](reference/figures/effects-pair.png)
 
 The [worked
-example](https://cttir.github.io/libscanR/dev/vignettes/scan-effects.Rmd)
+example](https://cttir.github.io/libscanR/dev/articles/scan-effects.html)
 checks the source keys, three background settings and sensitivity to
 omitting complete passes. [Recreate the
-figures](https://cttir.github.io/libscanR/dev/inst/scripts/effects-gallery.R)
+figures](https://github.com/CTTIR/libscanR/blob/main/inst/scripts/effects-gallery.R)
 using simulated data.
 
 ### Inspect an annotated heatmap
@@ -203,7 +231,7 @@ Simulated spectra and local contrasts in matching columns
 Use `view = "distance"` for pairwise distances or `view = "overview"`
 for the entire grid. Spectral rows use z-scores for display. Inspect
 `heat$elements` for signed values. The [gallery
-script](https://cttir.github.io/libscanR/dev/inst/scripts/heatmap-gallery.R)
+script](https://github.com/CTTIR/libscanR/blob/main/inst/scripts/heatmap-gallery.R)
 and
 [`vignette("complex-heatmaps", package = "libscanR")`](https://cttir.github.io/libscanR/dev/articles/complex-heatmaps.md)
 reproduce the examples.

@@ -37,7 +37,7 @@ ls_read_esawin(f)
 #> <libs_spectrum>
 #> • Range: 400-401 nm (2 channels)
 #> • Shots: 1
-#> • Sample: "file19635b64445"
+#> • Sample: "file18c541df5a"
 #> • Baseline corrected: FALSE
 unlink(f)
 ```

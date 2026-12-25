@@ -119,7 +119,7 @@ spec_in
 #> <libs_spectrum>
 #> • Range: 200-900 nm (1024 channels)
 #> • Shots: 1
-#> • Sample: "file1fac7d9749d5"
+#> • Sample: "file1f0f6c390991"
 #> • Baseline corrected: FALSE
 ```
 
